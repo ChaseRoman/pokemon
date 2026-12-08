@@ -127,7 +127,16 @@ function cardArtHtml(card, size) {
     </div>`;
 }
 
+// Number of active filters, shown on the collapsed Filters button
+function updateFilterBadge() {
+  const count = cardsState.rarities.size + (cardsState.show !== 'all' ? 1 : 0);
+  const badge = document.getElementById('cards-filter-badge');
+  badge.textContent = count;
+  badge.hidden = count === 0;
+}
+
 function renderCardGrid() {
+  updateFilterBadge();
   const grid = document.getElementById('cards-grid');
   const cards = getVisibleCards();
   cardsState.visible = cards;
@@ -216,6 +225,14 @@ function initCardsPage() {
   renderCardsProgress();
   renderRarityFilters();
   renderCardGrid();
+
+  const filterToggle = document.getElementById('cards-filter-toggle');
+  const filterPanel  = document.getElementById('cards-filter-panel');
+  filterToggle.addEventListener('click', () => {
+    const open = filterPanel.hidden;
+    filterPanel.hidden = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+  });
 
   document.getElementById('cards-search').addEventListener('input', e => {
     cardsState.search = e.target.value;

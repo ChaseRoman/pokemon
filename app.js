@@ -72,6 +72,8 @@ const cardDataCache = new Map();
 const pokemonCache        = new Map(); // id → normalized pokemon
 const evolutionStageCache = new Map(); // id → stage number (1|2|3)
 const evolutionChainCache = new Map(); // chainId → raw chain JSON
+const evolvesFurtherCache = new Map(); // id → true if it has a next evolution
+const moveDetailCache     = new Map(); // move name → Promise<move JSON | null>
 
 // -----------------------------------------------------------------
 // DOM refs
@@ -97,41 +99,23 @@ function updateProgress() {
 }
 
 function normalizeMoves(rawMoves, genNum) {
-  // Pick up to 2 level-up moves from the preferred version group for this gen,
-  // sorted by the level at which they are learned.
+  // Every level-up move from the preferred version group for this gen,
+  // sorted by the level it's learned at. The two shown on the card are
+  // picked later (pickCardMoves) once we know the evolution stage.
   const preferred = VERSION_GROUPS_FOR_GEN[genNum] || ['red-blue'];
-  const lvlUpMoves = rawMoves
-    .filter(m => m.version_group_details.some(
-      vg => preferred.includes(vg.version_group.name) &&
-            vg.move_learn_method.name === 'level-up'
-    ))
+  const levelUp = filter => rawMoves
     .map(m => {
       const vgd = m.version_group_details.find(
-        vg => preferred.includes(vg.version_group.name) &&
-              vg.move_learn_method.name === 'level-up'
+        vg => vg.move_learn_method.name === 'level-up' && filter(vg)
       );
-      return { name: m.move.name, level: vgd.level_learned_at };
+      return vgd ? { name: m.move.name, level: vgd.level_learned_at } : null;
     })
-    .sort((a, b) => a.level - b.level)
-    .slice(0, 2);
+    .filter(Boolean)
+    .sort((a, b) => a.level - b.level);
 
-  // Fallback: if no Red/Blue level-up moves found, take first 2 level-up moves from any version
-  if (lvlUpMoves.length === 0) {
-    return rawMoves
-      .filter(m => m.version_group_details.some(
-        vg => vg.move_learn_method.name === 'level-up'
-      ))
-      .map(m => {
-        const vgd = m.version_group_details.find(
-          vg => vg.move_learn_method.name === 'level-up'
-        );
-        return { name: m.move.name, level: vgd.level_learned_at };
-      })
-      .sort((a, b) => a.level - b.level)
-      .slice(0, 2);
-  }
-
-  return lvlUpMoves;
+  const moves = levelUp(vg => preferred.includes(vg.version_group.name));
+  // Fallback: no level-up moves in this gen's games — use any version
+  return moves.length ? moves : levelUp(() => true);
 }
 
 function normalizeApiResponse(raw, genNum) {
@@ -207,6 +191,7 @@ function walkChain(node, depth) {
   if (!node) return;
   const speciesId = Number(node.species.url.split('/').filter(Boolean).pop());
   evolutionStageCache.set(speciesId, depth);
+  evolvesFurtherCache.set(speciesId, (node.evolves_to?.length || 0) > 0);
   if (node.evolves_to?.length > 0) {
     node.evolves_to.forEach(child => walkChain(child, depth + 1));
   }
@@ -259,19 +244,40 @@ async function prefetchEvolutionStages(pokemonList) {
 // Data fetching — lazy (per card)
 // -----------------------------------------------------------------
 
+// Level cap for card attacks, so each stage of a line gets its own moves:
+// a Basic that still evolves draws from moves up to Lv 25, a Stage 1 that
+// still evolves up to Lv 40, and a final form from its whole move list.
+function cardMoveLevelCap(stage, evolvesFurther) {
+  if (!evolvesFurther) return Infinity;
+  return stage <= 1 ? 25 : 40;
+}
+
+function fetchMoveDetail(name) {
+  if (!moveDetailCache.has(name)) {
+    moveDetailCache.set(name, fetch(`${POKEAPI_BASE}/move/${name}`)
+      .then(r => (r.ok ? r.json() : null)).catch(() => null));
+  }
+  return moveDetailCache.get(name);
+}
+
+// Big attack: the strongest damaging move learned by the level cap.
+// Small attack: the last other move learned before it.
+// Returns [small, big] (weaker attack first, like a real card).
+function pickCardMoves(candidates) {
+  const damaging = candidates.filter(m => m.detail?.power);
+  const big = damaging.reduce((best, m) => (
+    !best || m.detail.power > best.detail.power ||
+    (m.detail.power === best.detail.power && m.level > best.level)) ? m : best, null);
+  const others = candidates.filter(m => m !== big && (!big || m.level <= big.level));
+  const small = others[others.length - 1] || candidates.find(m => m !== big) || null;
+  return [small, big].filter(Boolean);
+}
+
 async function fetchCardData(pokemon) {
   if (cardDataCache.has(pokemon.id)) return cardDataCache.get(pokemon.id);
 
-  const fetches = [
-    fetch(`${POKEAPI_BASE}/pokemon-species/${pokemon.id}`)
-      .then(r => r.json()).catch(() => null),
-    ...pokemon.levelUpMoves.map(m =>
-      fetch(`${POKEAPI_BASE}/move/${m.name}`)
-        .then(r => r.json()).catch(() => null)
-    ),
-  ];
-
-  const [speciesData, ...moveDataArr] = await Promise.all(fetches);
+  const speciesData = await fetch(`${POKEAPI_BASE}/pokemon-species/${pokemon.id}`)
+    .then(r => r.json()).catch(() => null);
 
   // Flavor text — prefer this gen's version; fall back to any English entry
   const genVersions = GENERATIONS[pokemon.gen]?.versions || ['red', 'blue'];
@@ -283,8 +289,8 @@ async function fetchCardData(pokemon) {
   const flavorText = flavorEntry?.flavor_text
     ?.replace(/[\f\n\r]/g, ' ').replace(/\s+/g, ' ').trim() || '';
 
-  // Piggyback evolution stage resolution for non-Gen-1 Pokémon
-  if (pokemon.stage === null && speciesData?.evolution_chain?.url) {
+  // Evolution chain: stage (for non-Gen-1) and whether it evolves further
+  if (speciesData?.evolution_chain?.url) {
     const chainId = Number(speciesData.evolution_chain.url.split('/').filter(Boolean).pop());
     if (!evolutionChainCache.has(chainId)) {
       try {
@@ -295,6 +301,8 @@ async function fetchCardData(pokemon) {
     if (evolutionChainCache.has(chainId)) {
       walkChain(evolutionChainCache.get(chainId).chain, 1);
     }
+  }
+  if (pokemon.stage === null) {
     const stage = evolutionStageCache.get(pokemon.id) ?? 1;
     pokemon.stage = stage;
     if (pokemonCache.has(pokemon.id)) pokemonCache.get(pokemon.id).stage = stage;
@@ -304,9 +312,18 @@ async function fetchCardData(pokemon) {
   const genus = speciesData?.genera
     ?.find(g => g.language.name === 'en')?.genus || '';
 
-  // Move details
-  const moves = pokemon.levelUpMoves.map((m, i) => {
-    const md = moveDataArr[i];
+  // Attacks: candidates up to this stage's level cap, then pick two
+  const cap = cardMoveLevelCap(
+    evolutionStageCache.get(pokemon.id) ?? pokemon.stage ?? 1,
+    evolvesFurtherCache.get(pokemon.id) ?? false
+  );
+  let candidates = pokemon.levelUpMoves.filter(m => m.level <= cap);
+  if (!candidates.length) candidates = pokemon.levelUpMoves.slice(0, 2);
+  const details = await Promise.all(candidates.map(m => fetchMoveDetail(m.name)));
+  const picked = pickCardMoves(candidates.map((m, i) => ({ ...m, detail: details[i] })));
+
+  const moves = picked.map(m => {
+    const md = m.detail;
     const rawName = m.name.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
     return {
       name:        rawName,
@@ -386,7 +403,59 @@ function derivePhonetic(displayName) {
 // Speech synthesis
 // -----------------------------------------------------------------
 
+// Recorded name clips (audio/names/NNNN.m4a, plus "versus") play through an
+// <audio> element. iOS treats that as media, like the battle music, so it
+// plays even with the silent switch on — Web Speech is muted by it.
+// Live speech synthesis is the fallback if a clip can't play.
+const NAME_CLIP_VERSION = 1;   // bump if the clips are regenerated
+const nameClip = new Audio();
+nameClip.preload = 'auto';
+let nameClipToken = 0;         // bumps on every new request / stop
+
+function nameClipUrl(key) {
+  return `audio/names/${key}.m4a?v=${NAME_CLIP_VERSION}`;
+}
+
+function pokemonClipKey(id) {
+  return String(id).padStart(4, '0');
+}
+
+// Plays clips back to back. If any can't play, calls onFail (once) instead.
+function playNameClips(keys, { onDone, onFail } = {}) {
+  const token = ++nameClipToken;
+  let i = 0;
+  const fail = () => {
+    if (token !== nameClipToken) return;
+    nameClipToken++;
+    if (onFail) onFail();
+  };
+  const next = () => {
+    if (token !== nameClipToken) return;
+    if (i >= keys.length) { if (onDone) onDone(); return; }
+    nameClip.src = nameClipUrl(keys[i++]);
+    nameClip.muted = false;
+    const playing = nameClip.play();
+    if (playing) playing.catch(fail);
+  };
+  nameClip.onended = next;
+  nameClip.onerror = fail;
+  next();
+}
+
+// Stop any name clip and any live speech
+function stopSpeech() {
+  nameClipToken++;
+  nameClip.pause();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
 function speakPokemon(id) {
+  const synth = window.speechSynthesis;
+  if (synth && (synth.speaking || synth.pending)) synth.cancel();
+  playNameClips([pokemonClipKey(id)], { onFail: () => speakPokemonWithSynth(id) });
+}
+
+function speakPokemonWithSynth(id) {
   if (!window.speechSynthesis) return;
   const pokemon  = state.allPokemon.find(p => p.id === id);
   const phonetic = PHONETIC_PRONUNCIATIONS[id] || (pokemon ? derivePhonetic(pokemon.displayName) : '');
@@ -942,7 +1011,7 @@ function closeModal() {
   cardModal.hidden = true;
   currentModalIndex = -1;
   document.body.style.overflow = '';
-  window.speechSynthesis?.cancel();
+  stopSpeech();
 }
 
 // -----------------------------------------------------------------
@@ -1441,6 +1510,17 @@ function stopAllAudio() {
       if (p) p.then(() => { a.pause(); a.currentTime = 0; a.volume = v; }).catch(() => {});
     });
     // Also prime speech synthesis on iOS (must call from user gesture context)
+    // Unlock the name-clip player too (muted, so it's silent). Skip the
+    // pause if a real clip was requested meanwhile (first tap on a name).
+    const token = nameClipToken;
+    nameClip.src = nameClipUrl('versus');
+    nameClip.muted = true;
+    const clipPlay = nameClip.play();
+    if (clipPlay) {
+      clipPlay.then(() => { if (nameClipToken === token) nameClip.pause(); })
+              .catch(() => {})
+              .finally(() => { if (nameClipToken === token) nameClip.muted = false; });
+    }
     // A silent utterance, left to finish on its own: cancelling it straight
     // away made Safari drop the next thing spoken (e.g. a Pokémon's name).
     if (window.speechSynthesis) {
@@ -1603,6 +1683,27 @@ function pokemonPhonetic(pokemon) {
 
 // Announces "[left] versus [right]", calls onDone when finished (or after fallback delay)
 function announceMatchup(left, right, onDone) {
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(fallback);
+    onDone();
+  };
+  const fallback = setTimeout(finish, 6000);
+  playNameClips([pokemonClipKey(left.id), 'versus', pokemonClipKey(right.id)], {
+    onDone: finish,
+    onFail: () => {
+      if (finished) return;
+      clearTimeout(fallback);
+      finished = true;
+      announceMatchupWithSynth(left, right, onDone);
+    },
+  });
+}
+
+// Live-speech version of the announcer (fallback when clips can't play)
+function announceMatchupWithSynth(left, right, onDone) {
   if (!window.speechSynthesis) {
     setTimeout(onDone, 1800);
     return;
@@ -1899,7 +2000,7 @@ function showBattleResult(winner) {
     document.getElementById('battle-reset-btn').classList.remove('battle-reset-btn--defeat');
     document.getElementById('battle-next-btn').onclick = startNextBattle;
     document.getElementById('battle-reset-btn').onclick = () => {
-      window.speechSynthesis && window.speechSynthesis.cancel();
+      stopSpeech();
       stopAllAudio();
       correctStreak = 0;
       document.getElementById('battle-streak').hidden = true;
@@ -1922,7 +2023,7 @@ function showBattleResult(winner) {
     document.getElementById('battle-reset-btn').classList.add('battle-reset-btn--defeat');
 
     document.getElementById('battle-reset-btn').onclick = () => {
-      window.speechSynthesis && window.speechSynthesis.cancel();
+      stopSpeech();
       stopAllAudio();
       correctStreak = 0;
       document.getElementById('battle-streak').hidden  = true;
@@ -1963,7 +2064,7 @@ function showVictoryBanner() {
 
   // Wire Play Again
   document.getElementById('battle-victory-btn').onclick = () => {
-    window.speechSynthesis && window.speechSynthesis.cancel();
+    stopSpeech();
     stopAllAudio();
     correctStreak = 0;
     victoryEl.hidden = true;
@@ -2088,7 +2189,7 @@ function buildFaceOff(left, right, winnerSide, remainingStats, winnerPreStats, l
 
 function startNextBattle() {
   if (battleState.phase !== 'result') return;
-  window.speechSynthesis && window.speechSynthesis.cancel();
+  stopSpeech();
 
   const champion      = battleState[`${battleState.championSide}Pokemon`];
   const pool          = getFilteredBattlePool().filter(p => p.id !== champion.id);
@@ -2283,7 +2384,7 @@ function startBattle() {
 }
 
 function initBattlePage() {
-  window.speechSynthesis && window.speechSynthesis.cancel();
+  stopSpeech();
   stopAllAudio();
   startAudio.play().catch(() => {});
 
@@ -2371,7 +2472,7 @@ function initNavigation() {
       if (currentView === 'battle') {
         // Leaving battle — stop audio and reset streak
         stopAllAudio();
-        window.speechSynthesis && window.speechSynthesis.cancel();
+        stopSpeech();
         correctStreak = 0;
       }
       currentView = view;
