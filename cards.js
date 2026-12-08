@@ -42,7 +42,8 @@ function isCardFound(card) {
 // since that's what you read off the card; promos/energy use their code.
 function cardNumberLabel(card) {
   if (card.group === 'promo' || card.group === 'energy') return card.number;
-  if (card.group === 'classic') return card.printed || `CLC ${card.number}`;
+  if (card.printed) return card.printed;                 // e.g. 149/147, B/RGB
+  if (card.group === 'classic') return `CLC ${card.number}`;
   return `#${card.number}`;
 }
 
@@ -98,13 +99,28 @@ function getVisibleCards() {
   });
 }
 
+function tcgplayerImageUrl(card, size) {
+  if (!card.tcgplayer) return null;
+  const dims = size === 'high' ? '1000x1000' : '400x400';
+  return `https://tcgplayer-cdn.tcgplayer.com/product/${card.tcgplayer}_in_${dims}.jpg`;
+}
+
+// TCGdex scan first, TCGplayer product image otherwise
 function cardImageUrl(card, size) {
-  if (card.image) return `${card.image}/${size}.webp`;   // TCGdex scan
-  if (card.tcgplayer) {                                   // TCGplayer product image
-    const dims = size === 'high' ? '1000x1000' : '400x400';
-    return `https://tcgplayer-cdn.tcgplayer.com/product/${card.tcgplayer}_in_${dims}.jpg`;
+  if (card.image) return `${card.image}/${size}.webp`;
+  return tcgplayerImageUrl(card, size);
+}
+
+// If the first image fails, try the TCGplayer one; if that fails too,
+// show the drawn stand-in
+function cardImageFailed(img) {
+  const backup = img.dataset.backup;
+  if (backup) {
+    delete img.dataset.backup;
+    img.src = backup;
+  } else {
+    img.parentNode.classList.add('tcg-art--failed');
   }
-  return null;
 }
 
 function cardPlaceholderHtml(card) {
@@ -126,11 +142,12 @@ function cardPlaceholderHtml(card) {
 function cardArtHtml(card, size) {
   const url = cardImageUrl(card, size);
   if (!url) return cardPlaceholderHtml(card);
+  const backup = card.image ? tcgplayerImageUrl(card, size) : null;
   return `
     <div class="tcg-art">
       <img class="tcg-art-img" src="${url}" alt="${escapeCardText(card.name)} card" loading="lazy" decoding="async"
            onload="if (this.naturalWidth > this.naturalHeight) this.parentNode.classList.add('tcg-art--landscape')"
-           onerror="this.parentNode.classList.add('tcg-art--failed')">
+           ${backup ? `data-backup="${backup}"` : ''} onerror="cardImageFailed(this)">
       ${cardPlaceholderHtml(card)}
     </div>`;
 }
@@ -284,7 +301,7 @@ function openCardDetail(index) {
     <div class="cards-modal-details">
       <h2 id="cards-modal-title">${escapeCardText(card.name)}</h2>
       <dl>
-        <dt>Number</dt><dd>${escapeCardText(card.group === 'classic' ? `CLC ${card.number}` : cardNumberLabel(card))}</dd>
+        <dt>Number</dt><dd>${escapeCardText(card.group === 'classic' ? `CLC ${card.number}` : card.group === 'main' ? `#${card.number}` : card.number)}</dd>
         ${card.printed ? `<dt>Printed</dt><dd>${escapeCardText(card.printed)}</dd>` : ''}
         <dt>Set</dt><dd>${GROUP_LABELS[card.group]}</dd>
         <dt>Rarity</dt><dd style="color:${rarity ? rarity.color : 'inherit'}">${rarity ? `${rarity.symbol} ${rarity.label}` : '—'}</dd>
