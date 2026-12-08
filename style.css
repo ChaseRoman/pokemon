@@ -2666,14 +2666,10 @@ body {
   outline-offset: 2px;
 }
 
-/* Not found yet: dimmed so the found ones pop */
+/* Found cards show at full brightness; ones not found yet are dimmed */
 .tcg-tile--missing { opacity: 0.38; }
 .tcg-tile--missing .tcg-tile-art { filter: grayscale(0.55); }
 
-.tcg-tile--found {
-  border-color: rgba(245, 197, 24, 0.45);
-  box-shadow: 0 0 14px rgba(245, 197, 24, 0.12);
-}
 
 .tcg-tile-art {
   position: relative;
@@ -2689,27 +2685,6 @@ body {
   border-radius: 6px;
   display: block;
 }
-
-/* Found check: bottom-right corner of the info strip, never over the card */
-.tcg-tile-info { position: relative; }
-
-.tcg-found-badge {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--accent-yellow);
-  color: #1a1a2e;
-  font-weight: 900;
-  font-size: 0.7rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tcg-tile--found .tcg-tile-rarity { padding-right: 24px; }   /* keep text clear of the check */
 
 /* Stand-in art for cards without a scan */
 .tcg-art-placeholder {
@@ -3054,4 +3029,171 @@ body {
 
 @media (max-width: 520px) {
   .results-row .results-showing { display: none; }   /* "151 Pokémon" leaves room for search */
+}
+
+/* =========================================================
+   Cards tab: Grid / Binder switch
+   ========================================================= */
+
+.cards-results-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cards-results-row .results-bar { margin: 0; padding: 0; border: 0; white-space: nowrap; }
+
+.cards-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cards-view-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.cards-view-btn + .cards-view-btn { border-left: 1px solid var(--border-color); }
+
+.cards-view-btn--active {
+  color: var(--accent-yellow);
+  background: rgba(245, 197, 24, 0.1);
+}
+
+.cards-grid[hidden],
+.binder[hidden] { display: none; }
+
+/* =========================================================
+   Binder mode: 3×3 pages with sleeve pockets
+   ========================================================= */
+
+.binder { max-width: 1100px; margin: 0 auto; }
+
+.binder-spread {
+  display: flex;
+  justify-content: center;
+}
+
+.binder-page {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 520px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 14px 14px 14px 36px;          /* wider margin on the binding edge */
+  background: linear-gradient(160deg, #1f1f38, #141426);
+  border: 1px solid var(--border-color);
+  border-radius: 6px 14px 14px 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Three ring holes along the binding edge */
+.binder-page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  width: 14px;
+  background: radial-gradient(circle, #07070f 5px, rgba(255,255,255,0.12) 6px, transparent 7px)
+              center / 14px 33.333% repeat-y;
+  pointer-events: none;
+}
+
+/* Two-page spread on wide screens: binding in the middle */
+.binder-spread--two .binder-page--left {
+  padding: 14px 36px 14px 14px;
+  border-radius: 14px 6px 6px 14px;
+}
+.binder-spread--two .binder-page--left::before { left: auto; right: 11px; }
+.binder-page--blank { opacity: 0.5; }
+
+.binder-slot {
+  position: relative;
+  aspect-ratio: 63 / 88;
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  overflow: hidden;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+/* Plastic-sleeve sheen */
+.binder-slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255,255,255,0.10), transparent 38%, transparent 70%, rgba(255,255,255,0.05));
+  pointer-events: none;
+}
+
+.binder-slot:focus-visible { outline: 2px solid var(--accent-yellow); outline-offset: 2px; }
+.binder-slot--empty { cursor: default; border-style: dashed; background: transparent; }
+
+.binder-slot .tcg-art-img { border-radius: 4px; }
+.binder-slot .tcg-art-placeholder { border-width: 2px; }
+.binder-slot .tcg-ph-name { font-size: 0.7rem; }
+.binder-slot .tcg-ph-group,
+.binder-slot .tcg-ph-type,
+.binder-slot .tcg-ph-number { font-size: 0.5rem; }
+
+/* Not found yet: dimmed, same as the grid */
+.binder-slot--missing > * { opacity: 0.38; filter: grayscale(0.55); }
+
+.binder-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.binder-nav-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  color: white;
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.binder-nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+.binder-page-label {
+  min-width: 130px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.binder-hint { text-align: center; margin-top: 8px; }
+
+@media (max-width: 520px) {
+  .binder-page { gap: 6px; padding: 10px 10px 10px 28px; }
+  .binder-page::before { left: 7px; width: 12px; background-size: 12px 33.333%; }
+  .cards-view-btn { padding: 6px 9px; font-size: 0.72rem; }
 }

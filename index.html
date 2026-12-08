@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pokédex</title>
-  <link rel="stylesheet" href="style.css?v=20261208i">
+  <link rel="stylesheet" href="style.css?v=20261208l">
 </head>
 <body>
 
@@ -340,10 +340,27 @@
       <button id="cards-reset" class="cards-reset">Reset filters</button>
     </div>
 
-    <div class="results-bar" aria-live="polite">
-      Showing <span class="results-count" id="cards-results-count">0</span> cards
+    <div class="cards-results-row">
+      <div class="results-bar" aria-live="polite">
+        Showing <span class="results-count" id="cards-results-count">0</span> cards
+      </div>
+      <div class="cards-view-toggle" role="group" aria-label="View cards as">
+        <button class="cards-view-btn cards-view-btn--active" data-view="grid" aria-pressed="true">▦ Grid</button>
+        <button class="cards-view-btn" data-view="binder" aria-pressed="false">📖 Binder</button>
+      </div>
     </div>
     <div id="cards-grid" class="cards-grid" role="list" aria-label="Cards"></div>
+
+    <!-- Binder mode: 3×3 pages you flip, like the real binder -->
+    <div id="cards-binder" class="binder" hidden>
+      <div class="binder-spread" id="binder-spread" aria-live="polite"></div>
+      <div class="binder-nav">
+        <button class="binder-nav-btn" id="binder-prev" aria-label="Previous page">&#8249;</button>
+        <span class="binder-page-label" id="binder-page-label">Page 1 of 1</span>
+        <button class="binder-nav-btn" id="binder-next" aria-label="Next page">&#8250;</button>
+      </div>
+      <p class="swipe-hint binder-hint" aria-hidden="true">‹ Swipe to turn the page ›</p>
+    </div>
 
   </section><!-- /cards-section -->
 
@@ -373,10 +390,10 @@
     <p class="swipe-hint" aria-hidden="true">‹ Swipe to flip ›</p>
   </div>
 
-  <script src="data.js?v=20261208i"></script>
-  <script src="swipe.js?v=20261208i"></script>
-  <script src="cards-data.js?v=20261208i"></script>
-  <script src="cards.js?v=20261208i"></script>
-  <script src="app.js?v=20261208i"></script>
+  <script src="data.js?v=20261208l"></script>
+  <script src="swipe.js?v=20261208l"></script>
+  <script src="cards-data.js?v=20261208l"></script>
+  <script src="cards.js?v=20261208l"></script>
+  <script src="app.js?v=20261208l"></script>
 </body>
 </html>
