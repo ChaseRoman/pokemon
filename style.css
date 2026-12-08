@@ -2650,10 +2650,15 @@ body {
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition), opacity var(--transition);
 }
 
-.tcg-tile:hover {
-  transform: translateY(-4px);
-  border-color: rgba(245, 197, 24, 0.5);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+/* Hover lift only with a real mouse: on phones the last-tapped tile would
+   keep a gold border and look "found" */
+@media (hover: hover) {
+  .tcg-tile:hover {
+    transform: translateY(-4px);
+    border-color: rgba(245, 197, 24, 0.5);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .tcg-tile--missing:hover { opacity: 0.8; }
 }
 
 .tcg-tile:focus-visible {
@@ -2664,7 +2669,6 @@ body {
 /* Not found yet: dimmed so the found ones pop */
 .tcg-tile--missing { opacity: 0.38; }
 .tcg-tile--missing .tcg-tile-art { filter: grayscale(0.55); }
-.tcg-tile--missing:hover { opacity: 0.8; }
 
 .tcg-tile--found {
   border-color: rgba(245, 197, 24, 0.45);
@@ -2686,22 +2690,26 @@ body {
   display: block;
 }
 
+/* Found check: bottom-right corner of the info strip, never over the card */
+.tcg-tile-info { position: relative; }
+
 .tcg-found-badge {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 26px;
-  height: 26px;
+  right: 8px;
+  bottom: 8px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--accent-yellow);
   color: #1a1a2e;
   font-weight: 900;
-  font-size: 0.85rem;
+  font-size: 0.7rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
 }
+
+.tcg-tile--found .tcg-tile-rarity { padding-right: 24px; }   /* keep text clear of the check */
 
 /* Stand-in art for cards without a scan */
 .tcg-art-placeholder {

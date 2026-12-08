@@ -6,6 +6,9 @@
 //   main    = 30th Celebration main set (001–158 + Mew B/G/R)
 //   classic = 30th Classic Collection reprints (001–030)
 //   promo   = 30th Celebration Black Star promos (MEP 094–110)
+//   energy  = 30th-stamped foil Basic Energy, one per booster (MEE 009–016)
+// Classic Collection cards also carry `printed`: the number printed on
+// the card itself (the original card's number, e.g. Lugia 149/147).
 // -----------------------------------------------------------------
 
 const CARD_SET_CARDS = [
@@ -170,36 +173,36 @@ const CARD_SET_CARDS = [
   {"id": "30th-B", "group": "main", "number": "B", "name": "Mew", "rarity": "RGB Rare", "category": "Pokemon", "type": "Psychic", "illustrator": "YOSHIROTTEN", "image": "https://assets.tcgdex.net/en/me/30th/B"},
   {"id": "30th-G", "group": "main", "number": "G", "name": "Mew", "rarity": "RGB Rare", "category": "Pokemon", "type": "Psychic", "illustrator": "YOSHIROTTEN", "image": "https://assets.tcgdex.net/en/me/30th/G"},
   {"id": "30th-R", "group": "main", "number": "R", "name": "Mew", "rarity": "RGB Rare", "category": "Pokemon", "type": "Psychic", "illustrator": "YOSHIROTTEN", "image": "https://assets.tcgdex.net/en/me/30th/R"},
-  {"id": "30th-c-001", "group": "classic", "number": "001", "name": "Charizard", "rarity": "Classic Collection", "category": "Pokemon", "type": "Fire", "illustrator": "Mitsuhiro Arita", "tcgplayer": 714372},
-  {"id": "30th-c-002", "group": "classic", "number": "002", "name": "Delcatty", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Atsuko Nishida", "tcgplayer": 716156},
-  {"id": "30th-c-003", "group": "classic", "number": "003", "name": "Metagross", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Masakazu Fukuda", "tcgplayer": 716157},
-  {"id": "30th-c-004", "group": "classic", "number": "004", "name": "Genesect EX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Grass", "illustrator": "Eske Yoshinob", "tcgplayer": 716158},
-  {"id": "30th-c-005", "group": "classic", "number": "005", "name": "Misty", "rarity": "Classic Collection", "category": "Trainer", "type": "Trainer", "illustrator": "Ken Sugimori", "tcgplayer": 716159},
-  {"id": "30th-c-006", "group": "classic", "number": "006", "name": "Dark Tyranitar", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Nakaoka", "tcgplayer": 716160},
-  {"id": "30th-c-007", "group": "classic", "number": "007", "name": "Sneasel", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Ken Sugimori", "tcgplayer": 716161},
-  {"id": "30th-c-008", "group": "classic", "number": "008", "name": "Pikachu & Zekrom GX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Mitsuhiro Arita", "tcgplayer": 714373},
-  {"id": "30th-c-009", "group": "classic", "number": "009", "name": "Greninja BREAK", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "5ban Graphics", "tcgplayer": 716162},
-  {"id": "30th-c-010", "group": "classic", "number": "010", "name": "Uxie", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "Ken Sugimori", "tcgplayer": 716163},
-  {"id": "30th-c-011", "group": "classic", "number": "011", "name": "Crobat G", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "Makoto Imai", "tcgplayer": 716191},
-  {"id": "30th-c-012", "group": "classic", "number": "012", "name": "Raikou", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Hideki Ishikawa", "tcgplayer": 716192},
-  {"id": "30th-c-013", "group": "classic", "number": "013", "name": "Buzzwole GX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Fighting", "illustrator": "5ban Graphics", "tcgplayer": 716193},
-  {"id": "30th-c-014", "group": "classic", "number": "014", "name": "Pikachu", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Mitsuhiro Arita", "tcgplayer": 716194},
-  {"id": "30th-c-015", "group": "classic", "number": "015", "name": "Erika's Jigglypuff", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Ken Sugimori", "tcgplayer": 716195},
-  {"id": "30th-c-016", "group": "classic", "number": "016", "name": "Rayquaza EX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Dragon", "illustrator": "Eske Yoshinob", "tcgplayer": 716196},
-  {"id": "30th-c-017", "group": "classic", "number": "017", "name": "Solgaleo GX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "PLANETA", "tcgplayer": 716197},
-  {"id": "30th-c-018", "group": "classic", "number": "018", "name": "Gengar", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "Takashi Yamaguchi", "tcgplayer": 716198},
-  {"id": "30th-c-019", "group": "classic", "number": "019", "name": "Darkrai & Cresselia LEGEND", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Shinji Higuchi + Noriko Takaya", "tcgplayer": 716199},
-  {"id": "30th-c-020", "group": "classic", "number": "020", "name": "Darkrai & Cresselia LEGEND", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Shinji Higuchi + Noriko Takaya", "tcgplayer": 716200},
-  {"id": "30th-c-021", "group": "classic", "number": "021", "name": "N", "rarity": "Classic Collection", "category": "Trainer", "type": "Supporter", "illustrator": "Ken Sugimori", "tcgplayer": 716202},
-  {"id": "30th-c-022", "group": "classic", "number": "022", "name": "Palkia", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "Ryo Ueda", "tcgplayer": 716203},
-  {"id": "30th-c-023", "group": "classic", "number": "023", "name": "M Gardevoir EX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Fairy", "illustrator": "5ban Graphics", "tcgplayer": 716204},
-  {"id": "30th-c-024", "group": "classic", "number": "024", "name": "Shining Celebi", "rarity": "Classic Collection", "category": "Pokemon", "type": "Grass", "illustrator": "Hironobu Yoshida", "tcgplayer": 716205},
-  {"id": "30th-c-025", "group": "classic", "number": "025", "name": "Scizor ex", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "Mitsuhiro Arita", "tcgplayer": 716206},
-  {"id": "30th-c-026", "group": "classic", "number": "026", "name": "Mew VMAX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "5ban Graphics", "tcgplayer": 716207},
-  {"id": "30th-c-027", "group": "classic", "number": "027", "name": "Arceus VSTAR", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "5ban Graphics", "tcgplayer": 716208},
-  {"id": "30th-c-028", "group": "classic", "number": "028", "name": "Zacian V", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "5ban Graphics", "tcgplayer": 716209},
-  {"id": "30th-c-029", "group": "classic", "number": "029", "name": "Lugia", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Naoyo Kimura", "tcgplayer": 714386},
-  {"id": "30th-c-030", "group": "classic", "number": "030", "name": "Magikarp", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "Shinji Kanda", "tcgplayer": 716210},
+  {"id": "30th-c-001", "group": "classic", "number": "001", "name": "Charizard", "rarity": "Classic Collection", "category": "Pokemon", "type": "Fire", "illustrator": "Mitsuhiro Arita", "tcgplayer": 714372, "printed": "4/102"},
+  {"id": "30th-c-002", "group": "classic", "number": "002", "name": "Delcatty", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Atsuko Nishida", "tcgplayer": 716156, "printed": "5/109"},
+  {"id": "30th-c-003", "group": "classic", "number": "003", "name": "Metagross", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Masakazu Fukuda", "tcgplayer": 716157, "printed": "11/113"},
+  {"id": "30th-c-004", "group": "classic", "number": "004", "name": "Genesect EX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Grass", "illustrator": "Eske Yoshinob", "tcgplayer": 716158, "printed": "11/101"},
+  {"id": "30th-c-005", "group": "classic", "number": "005", "name": "Misty", "rarity": "Classic Collection", "category": "Trainer", "type": "Trainer", "illustrator": "Ken Sugimori", "tcgplayer": 716159, "printed": "18/132"},
+  {"id": "30th-c-006", "group": "classic", "number": "006", "name": "Dark Tyranitar", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Nakaoka", "tcgplayer": 716160, "printed": "19/109"},
+  {"id": "30th-c-007", "group": "classic", "number": "007", "name": "Sneasel", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Ken Sugimori", "tcgplayer": 716161, "printed": "25/111"},
+  {"id": "30th-c-008", "group": "classic", "number": "008", "name": "Pikachu & Zekrom GX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Mitsuhiro Arita", "tcgplayer": 714373, "printed": "33/181"},
+  {"id": "30th-c-009", "group": "classic", "number": "009", "name": "Greninja BREAK", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "5ban Graphics", "tcgplayer": 716162, "printed": "41/122"},
+  {"id": "30th-c-010", "group": "classic", "number": "010", "name": "Uxie", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "Ken Sugimori", "tcgplayer": 716163, "printed": "43/146"},
+  {"id": "30th-c-011", "group": "classic", "number": "011", "name": "Crobat G", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "Makoto Imai", "tcgplayer": 716191, "printed": "47/127"},
+  {"id": "30th-c-012", "group": "classic", "number": "012", "name": "Raikou", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Hideki Ishikawa", "tcgplayer": 716192, "printed": "050/185"},
+  {"id": "30th-c-013", "group": "classic", "number": "013", "name": "Buzzwole GX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Fighting", "illustrator": "5ban Graphics", "tcgplayer": 716193, "printed": "57/111"},
+  {"id": "30th-c-014", "group": "classic", "number": "014", "name": "Pikachu", "rarity": "Classic Collection", "category": "Pokemon", "type": "Lightning", "illustrator": "Mitsuhiro Arita", "tcgplayer": 716194, "printed": "58/102"},
+  {"id": "30th-c-015", "group": "classic", "number": "015", "name": "Erika's Jigglypuff", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Ken Sugimori", "tcgplayer": 716195, "printed": "69/132"},
+  {"id": "30th-c-016", "group": "classic", "number": "016", "name": "Rayquaza EX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Dragon", "illustrator": "Eske Yoshinob", "tcgplayer": 716196, "printed": "85/124"},
+  {"id": "30th-c-017", "group": "classic", "number": "017", "name": "Solgaleo GX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "PLANETA", "tcgplayer": 716197, "printed": "89/149"},
+  {"id": "30th-c-018", "group": "classic", "number": "018", "name": "Gengar", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "Takashi Yamaguchi", "tcgplayer": 716198, "printed": "94/102"},
+  {"id": "30th-c-019", "group": "classic", "number": "019", "name": "Darkrai & Cresselia LEGEND", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Shinji Higuchi + Noriko Takaya", "tcgplayer": 716199, "printed": "99/102"},
+  {"id": "30th-c-020", "group": "classic", "number": "020", "name": "Darkrai & Cresselia LEGEND", "rarity": "Classic Collection", "category": "Pokemon", "type": "Darkness", "illustrator": "Shinji Higuchi + Noriko Takaya", "tcgplayer": 716200, "printed": "100/102"},
+  {"id": "30th-c-021", "group": "classic", "number": "021", "name": "N", "rarity": "Classic Collection", "category": "Trainer", "type": "Supporter", "illustrator": "Ken Sugimori", "tcgplayer": 716202, "printed": "101/101"},
+  {"id": "30th-c-022", "group": "classic", "number": "022", "name": "Palkia", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "Ryo Ueda", "tcgplayer": 716203, "printed": "106/106"},
+  {"id": "30th-c-023", "group": "classic", "number": "023", "name": "M Gardevoir EX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Fairy", "illustrator": "5ban Graphics", "tcgplayer": 716204, "printed": "106/160"},
+  {"id": "30th-c-024", "group": "classic", "number": "024", "name": "Shining Celebi", "rarity": "Classic Collection", "category": "Pokemon", "type": "Grass", "illustrator": "Hironobu Yoshida", "tcgplayer": 716205, "printed": "106/105"},
+  {"id": "30th-c-025", "group": "classic", "number": "025", "name": "Scizor ex", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "Mitsuhiro Arita", "tcgplayer": 716206, "printed": "108/115"},
+  {"id": "30th-c-026", "group": "classic", "number": "026", "name": "Mew VMAX", "rarity": "Classic Collection", "category": "Pokemon", "type": "Psychic", "illustrator": "5ban Graphics", "tcgplayer": 716207, "printed": "114/264"},
+  {"id": "30th-c-027", "group": "classic", "number": "027", "name": "Arceus VSTAR", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "5ban Graphics", "tcgplayer": 716208, "printed": "123/172"},
+  {"id": "30th-c-028", "group": "classic", "number": "028", "name": "Zacian V", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "5ban Graphics", "tcgplayer": 716209, "printed": "138/202"},
+  {"id": "30th-c-029", "group": "classic", "number": "029", "name": "Lugia", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Naoyo Kimura", "tcgplayer": 714386, "printed": "149/147"},
+  {"id": "30th-c-030", "group": "classic", "number": "030", "name": "Magikarp", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "Shinji Kanda", "tcgplayer": 716210, "printed": "203/193"},
   {"id": "mep-094", "group": "promo", "number": "MEP 094", "name": "Alolan Exeggutor", "rarity": "Promo", "category": "Pokemon", "type": "Grass", "illustrator": "yuu", "tcgplayer": 713262},
   {"id": "mep-095", "group": "promo", "number": "MEP 095", "name": "Lucario", "rarity": "Promo", "category": "Pokemon", "type": "Fighting", "illustrator": "Taiga Kasai", "tcgplayer": 713263},
   {"id": "mep-096", "group": "promo", "number": "MEP 096", "name": "Moltres", "rarity": "Promo", "category": "Pokemon", "type": "Fire", "illustrator": "Krgc", "tcgplayer": 713264},
@@ -216,7 +219,15 @@ const CARD_SET_CARDS = [
   {"id": "mep-107", "group": "promo", "number": "MEP 107", "name": "Pikachu ex", "rarity": "Promo", "category": "Pokemon", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713257},
   {"id": "mep-108", "group": "promo", "number": "MEP 108", "name": "Espeon ex", "rarity": "Promo", "category": "Pokemon", "type": "Psychic", "illustrator": "REND", "tcgplayer": 713258},
   {"id": "mep-109", "group": "promo", "number": "MEP 109", "name": "Pikachu ex", "rarity": "Promo", "category": "Pokemon", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713256},
-  {"id": "mep-110", "group": "promo", "number": "MEP 110", "name": "Umbreon ex", "rarity": "Promo", "category": "Pokemon", "type": "Darkness", "illustrator": "REND", "tcgplayer": 713259}
+  {"id": "mep-110", "group": "promo", "number": "MEP 110", "name": "Umbreon ex", "rarity": "Promo", "category": "Pokemon", "type": "Darkness", "illustrator": "REND", "tcgplayer": 713259},
+  {"id": "mee-009", "group": "energy", "number": "MEE 009", "name": "Basic Grass Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Grass", "illustrator": "YOSHIROTTEN", "tcgplayer": 713248},
+  {"id": "mee-010", "group": "energy", "number": "MEE 010", "name": "Basic Fire Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Fire", "illustrator": "YOSHIROTTEN", "tcgplayer": 713249},
+  {"id": "mee-011", "group": "energy", "number": "MEE 011", "name": "Basic Water Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Water", "illustrator": "YOSHIROTTEN", "tcgplayer": 713250},
+  {"id": "mee-012", "group": "energy", "number": "MEE 012", "name": "Basic Lightning Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713251},
+  {"id": "mee-013", "group": "energy", "number": "MEE 013", "name": "Basic Psychic Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Psychic", "illustrator": "YOSHIROTTEN", "tcgplayer": 713252},
+  {"id": "mee-014", "group": "energy", "number": "MEE 014", "name": "Basic Fighting Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Fighting", "illustrator": "YOSHIROTTEN", "tcgplayer": 713253},
+  {"id": "mee-015", "group": "energy", "number": "MEE 015", "name": "Basic Darkness Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Darkness", "illustrator": "YOSHIROTTEN", "tcgplayer": 713254},
+  {"id": "mee-016", "group": "energy", "number": "MEE 016", "name": "Basic Metal Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Metal", "illustrator": "YOSHIROTTEN", "tcgplayer": 713255}
 ];
 
 // -----------------------------------------------------------------
@@ -225,6 +236,23 @@ const CARD_SET_CARDS = [
 // -----------------------------------------------------------------
 
 const FOUND_CARD_IDS = [
+  // Main set (80)
+  '30th-001', '30th-003', '30th-005', '30th-008', '30th-009', '30th-012', '30th-013', '30th-015',
+  '30th-016', '30th-017', '30th-018', '30th-020', '30th-023', '30th-025', '30th-026', '30th-027',
+  '30th-028', '30th-029', '30th-031', '30th-036', '30th-040', '30th-041', '30th-043', '30th-044',
+  '30th-045', '30th-048', '30th-049', '30th-050', '30th-053', '30th-057', '30th-059', '30th-060',
+  '30th-061', '30th-062', '30th-064', '30th-065', '30th-067', '30th-068', '30th-069', '30th-070',
+  '30th-071', '30th-072', '30th-075', '30th-076', '30th-078', '30th-083', '30th-084', '30th-087',
+  '30th-088', '30th-089', '30th-091', '30th-097', '30th-098', '30th-099', '30th-100', '30th-101',
+  '30th-104', '30th-106', '30th-107', '30th-108', '30th-111', '30th-112', '30th-113', '30th-114',
+  '30th-117', '30th-119', '30th-120', '30th-121', '30th-122', '30th-123', '30th-124', '30th-125',
+  '30th-126', '30th-127', '30th-128', '30th-129', '30th-130', '30th-133', '30th-154', '30th-155',
+  // Classic Collection: Metagross 11/113, Sneasel 25/111, Lugia 149/147
+  '30th-c-003', '30th-c-007', '30th-c-029',
+  // Basic Energy: all eight
+  'mee-009', 'mee-010', 'mee-011', 'mee-012', 'mee-013', 'mee-014', 'mee-015', 'mee-016',
+  // Black Star promos: Greninja ex, Sylveon ex, Mewtwo
+  'mep-099', 'mep-100', 'mep-104',
 ];
 
 // Rarity filters, in display order. `match` is the rarity value in
@@ -240,6 +268,7 @@ const CARD_RARITIES = [
   { key: 'rgb',        match: 'RGB Rare',                   label: 'RGB Rare',                   symbol: '◆◆',  color: '#ff6b9a' },
   { key: 'classic',    match: 'Classic Collection',         label: 'Classic Collection',         symbol: '30',  color: '#d4a85a' },
   { key: 'promo',      match: 'Promo',                      label: 'Black Star Promo',           symbol: '✦',   color: '#b9b9c9' },
+  { key: 'energy',     match: 'Basic Energy',               label: 'Basic Energy',               symbol: '◉',   color: '#6fd3a0' },
 ];
 
 // Card-type accent colors (TCG energy types) for placeholder art
