@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pokédex</title>
-  <link rel="stylesheet" href="style.css?v=20261208c">
+  <link rel="stylesheet" href="style.css?v=20261208e">
 </head>
 <body>
 
@@ -145,8 +145,11 @@
 
     <!-- Main content -->
     <main class="main-content">
-      <div class="results-bar" id="results-bar" aria-live="polite">
-        Showing <span class="results-count" id="results-count">0</span> Pokémon
+      <div class="results-row">
+        <input type="search" id="pokedex-search" class="cards-search" placeholder="Search name or #…" aria-label="Search Pokémon by name or number" autocomplete="off">
+        <div class="results-bar" id="results-bar" aria-live="polite">
+          <span class="results-showing">Showing </span><span class="results-count" id="results-count">0</span> Pokémon
+        </div>
       </div>
       <div id="pokemon-grid" role="list" aria-label="Pokémon cards"></div>
     </main>
@@ -370,10 +373,10 @@
     <p class="swipe-hint" aria-hidden="true">‹ Swipe to flip ›</p>
   </div>
 
-  <script src="data.js?v=20261208c"></script>
-  <script src="swipe.js?v=20261208c"></script>
-  <script src="cards-data.js?v=20261208c"></script>
-  <script src="cards.js?v=20261208c"></script>
-  <script src="app.js?v=20261208c"></script>
+  <script src="data.js?v=20261208e"></script>
+  <script src="swipe.js?v=20261208e"></script>
+  <script src="cards-data.js?v=20261208e"></script>
+  <script src="cards.js?v=20261208e"></script>
+  <script src="app.js?v=20261208e"></script>
 </body>
 </html>

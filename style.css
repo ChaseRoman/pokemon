@@ -3020,3 +3020,30 @@ body {
 
 .cards-filter-panel[hidden] { display: none; }
 .cards-filter-section { width: 100%; }
+
+/* Pokédex: result count and search box share one row */
+.results-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.results-row .results-bar {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.results-row .cards-search {
+  flex: 1 1 auto;
+  max-width: 360px;
+}
+
+@media (max-width: 520px) {
+  .results-row .results-showing { display: none; }   /* "151 Pokémon" leaves room for search */
+}

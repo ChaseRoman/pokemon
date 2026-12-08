@@ -63,6 +63,7 @@ const state = {
     generations: new Set([1]),
   },
   sort: 'id',
+  search: '',          // Pokédex search box (name or number)
 };
 
 // Cache for lazily-fetched TCG card data (species + moves)
@@ -345,8 +346,38 @@ async function fetchCardData(pokemon) {
 // Filter & Sort
 // -----------------------------------------------------------------
 
+// Lowercase, accents and punctuation stripped: "Flabébé" → "flabebe", "Mr. Mime" → "mrmime"
+function searchKey(text) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+// Matches a name ("pika", "mr mime") or a Pokédex number ("25", "#025")
+function matchesSearch(pokemon, query) {
+  const q = query.trim();
+  if (!q) return true;
+  const digits = q.replace(/^#/, '');
+  if (/^\d+$/.test(digits)) {
+    // "#25" or "025" = exactly that number; plain "25" = any number containing 25
+    const exact = q.startsWith('#') || digits.startsWith('0');
+    return exact ? pokemon.id === Number(digits) : String(pokemon.id).includes(digits);
+  }
+  return searchKey(pokemon.displayName).includes(searchKey(q));
+}
+
+// Look up a Pokémon by id: shown results first (search can include other
+// generations), then the selected generations, then everything loaded.
+function findPokemon(id) {
+  return state.filteredPokemon.find(p => p.id === id)
+    || state.allPokemon.find(p => p.id === id)
+    || state.battlePool.find(p => p.id === id);
+}
+
 function applyFiltersAndSort() {
-  let result = [...state.allPokemon];
+  // Searching looks across every generation once they've all loaded (the
+  // battle pool loads them in the background); otherwise the selected ones.
+  const searching = state.search.trim() !== '';
+  const base = searching && state.battlePool.length ? state.battlePool : state.allPokemon;
+  let result = searching ? base.filter(p => matchesSearch(p, state.search)) : [...base];
 
   if (state.filters.types.size > 0) {
     result = result.filter(p => p.types.some(t => state.filters.types.has(t)));
@@ -407,7 +438,7 @@ function derivePhonetic(displayName) {
 // <audio> element. iOS treats that as media, like the battle music, so it
 // plays even with the silent switch on — Web Speech is muted by it.
 // Live speech synthesis is the fallback if a clip can't play.
-const NAME_CLIP_VERSION = 1;   // bump if the clips are regenerated
+const NAME_CLIP_VERSION = 2;   // bump if the clips are regenerated
 const nameClip = new Audio();
 nameClip.preload = 'auto';
 let nameClipToken = 0;         // bumps on every new request / stop
@@ -457,7 +488,7 @@ function speakPokemon(id) {
 
 function speakPokemonWithSynth(id) {
   if (!window.speechSynthesis) return;
-  const pokemon  = state.allPokemon.find(p => p.id === id);
+  const pokemon  = findPokemon(id);
   const phonetic = PHONETIC_PRONUNCIATIONS[id] || (pokemon ? derivePhonetic(pokemon.displayName) : '');
   const text     = phonetic ? toSpeakable(phonetic) : pokemon?.displayName || '';
   if (!text) return;
@@ -607,7 +638,9 @@ function render() {
   if (state.filteredPokemon.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'no-results';
-    empty.innerHTML = '<strong>No Pokémon found</strong>Try adjusting your filters.';
+    empty.innerHTML = state.search.trim()
+      ? '<strong>No Pokémon found</strong>Check the spelling or try fewer letters.'
+      : '<strong>No Pokémon found</strong>Try adjusting your filters.';
     fragment.appendChild(empty);
   } else {
     state.filteredPokemon.forEach(p => fragment.appendChild(buildCard(p)));
@@ -1152,7 +1185,19 @@ function wireEvents() {
   });
 
   // Reset
+  const searchInput = document.getElementById('pokedex-search');
+  let searchTimer;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.search = searchInput.value;
+      render();
+    }, 150);
+  });
+
   document.getElementById('reset-filters').addEventListener('click', async () => {
+    state.search = '';
+    searchInput.value = '';
     state.filters.types.clear();
     state.filters.stages.clear();
     state.sort = 'id';
@@ -1178,7 +1223,7 @@ function wireEvents() {
     const card = e.target.closest('.pokemon-card');
     if (card) {
       const id      = Number(card.dataset.id);
-      const pokemon = state.allPokemon.find(p => p.id === id);
+      const pokemon = findPokemon(id);
       if (pokemon) openModal(pokemon);
     }
   });
@@ -1200,7 +1245,7 @@ function wireEvents() {
       const card = e.target.closest('.pokemon-card');
       if (card && e.target === card) {
         e.preventDefault();
-        const pokemon = state.allPokemon.find(p => p.id === Number(card.dataset.id));
+        const pokemon = findPokemon(Number(card.dataset.id));
         if (pokemon) openModal(pokemon);
         return;
       }
@@ -1333,6 +1378,7 @@ async function fetchAllGensForBattle() {
   }));
   state.battlePool = arrays.flat();
   buildBattleFilters(); // rebuild type list now that full pool is available
+  if (state.search.trim()) render(); // search can now cover every generation
 }
 
 document.addEventListener('DOMContentLoaded', init);
