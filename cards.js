@@ -20,6 +20,7 @@ const GROUP_LABELS = {
   main: '30th Celebration',
   classic: 'Classic Collection',
   promo: 'Black Star Promo',
+  energy: 'Basic Energy',
 };
 
 function escapeCardText(s) {
@@ -32,9 +33,11 @@ function isCardFound(card) {
   return foundCardIds.has(card.id);
 }
 
+// Classic reprints show the number printed on the card (e.g. 149/147),
+// since that's what you read off the card; promos/energy use their code.
 function cardNumberLabel(card) {
-  if (card.group === 'promo') return card.number;
-  if (card.group === 'classic') return `CLC ${card.number}`;
+  if (card.group === 'promo' || card.group === 'energy') return card.number;
+  if (card.group === 'classic') return card.printed || `CLC ${card.number}`;
   return `#${card.number}`;
 }
 
@@ -85,7 +88,7 @@ function getVisibleCards() {
     if (allowed.size && !allowed.has(card.rarity)) return false;
     if (cardsState.show === 'found' && !isCardFound(card)) return false;
     if (cardsState.show === 'missing' && isCardFound(card)) return false;
-    if (q && !card.name.toLowerCase().includes(q) && !card.number.toLowerCase().includes(q)) return false;
+    if (q && ![card.name, card.number, card.printed || ''].some(v => v.toLowerCase().includes(q))) return false;
     return true;
   });
 }
@@ -184,7 +187,8 @@ function openCardDetail(index) {
     <div class="cards-modal-details">
       <h2 id="cards-modal-title">${escapeCardText(card.name)}</h2>
       <dl>
-        <dt>Number</dt><dd>${escapeCardText(cardNumberLabel(card))}</dd>
+        <dt>Number</dt><dd>${escapeCardText(card.group === 'classic' ? `CLC ${card.number}` : cardNumberLabel(card))}</dd>
+        ${card.printed ? `<dt>Printed</dt><dd>${escapeCardText(card.printed)}</dd>` : ''}
         <dt>Set</dt><dd>${GROUP_LABELS[card.group]}</dd>
         <dt>Rarity</dt><dd style="color:${rarity ? rarity.color : 'inherit'}">${rarity ? `${rarity.symbol} ${rarity.label}` : '—'}</dd>
         ${card.type ? `<dt>Type</dt><dd>${escapeCardText(card.type)}</dd>` : ''}
