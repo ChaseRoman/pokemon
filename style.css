@@ -2507,7 +2507,8 @@ body {
 }
 
 .cards-search {
-  flex: 1 1 220px;
+  flex: 1 1 140px;
+  min-width: 0;
   background: var(--bg-input);
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -2565,7 +2566,6 @@ body {
 }
 
 /* Rarity chips */
-.cards-rarity { margin-bottom: 16px; }
 
 .cards-rarity-heading {
   font-size: 0.65rem;
@@ -2959,3 +2959,64 @@ body {
     max-height: calc(100dvh - 110px);
   }
 }
+
+/* Cards tab: collapsible filter panel */
+.cards-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+
+.cards-filter-toggle[aria-expanded="true"] { border-color: var(--accent-yellow); }
+
+@media (hover: hover) {
+  .cards-filter-toggle:hover { border-color: var(--accent-yellow); }
+}
+
+.cards-filter-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-yellow);
+  color: #1a1a2e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cards-filter-badge[hidden] { display: none; }
+
+.cards-filter-arrow {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  transition: transform var(--transition);
+}
+
+.cards-filter-toggle[aria-expanded="true"] .cards-filter-arrow { transform: rotate(180deg); }
+
+.cards-filter-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.cards-filter-panel[hidden] { display: none; }
+.cards-filter-section { width: 100%; }
