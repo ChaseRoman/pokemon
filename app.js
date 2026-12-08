@@ -477,7 +477,91 @@ function playNameClips(keys, { onDone, onFail } = {}) {
 function stopSpeech() {
   nameClipToken++;
   nameClip.pause();
+  stopAnnouncer();
   if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+// Battle announcer: three players so "X / versus / Y" can be loaded ahead
+// of time and played back to back without download gaps. Each clip ends
+// with ~0.4 s of silence (so single names aren't clipped); the next clip
+// starts ANNOUNCE_OVERLAP seconds before a clip ends, leaving a short,
+// natural pause instead.
+const ANNOUNCE_OVERLAP = 0.3;
+const announcePlayers = [new Audio(), new Audio(), new Audio()];
+announcePlayers.forEach(a => { a.preload = 'auto'; });
+let announceToken = 0;
+
+function matchupClipKeys(left, right) {
+  return [pokemonClipKey(left.id), 'versus', pokemonClipKey(right.id)];
+}
+
+// Start downloading the matchup's clips as soon as the Pokémon are picked.
+// Called from the Start / Next Battle taps, so it also "primes" each player
+// with a muted play+pause — phones only let audio play after a tap.
+function loadMatchupClips(left, right) {
+  matchupClipKeys(left, right).forEach((key, i) => {
+    const url = nameClipUrl(key);
+    const a = announcePlayers[i];
+    if (!a.src.endsWith(url)) { a.src = url; a.load(); }
+  });
+}
+
+function preloadMatchup(left, right) {
+  const token = announceToken;
+  loadMatchupClips(left, right);
+  announcePlayers.forEach(a => {
+    a.muted = true;
+    const p = a.play();
+    const settle = () => {
+      if (announceToken !== token) return;   // the announcement already took over
+      a.pause();
+      a.currentTime = 0;
+      a.muted = false;
+    };
+    if (p) p.then(settle, settle); else settle();
+  });
+}
+
+function stopAnnouncer() {
+  announceToken++;
+  announcePlayers.forEach(a => a.pause());
+}
+
+// Plays the three clips back to back; onFail if any can't play
+function playMatchupClips(left, right, { onDone, onFail }) {
+  loadMatchupClips(left, right);
+  const token = ++announceToken;
+  let failed = false;
+  const fail = () => {
+    if (failed || token !== announceToken) return;
+    failed = true;
+    stopAnnouncer();
+    onFail();
+  };
+  const playAt = i => {
+    if (token !== announceToken) return;
+    const a = announcePlayers[i];
+    a.muted = false;
+    a.currentTime = 0;
+    a.onerror = fail;
+    const playing = a.play();
+    if (playing) playing.catch(fail);
+    if (i === announcePlayers.length - 1) {
+      a.onended = () => { if (token === announceToken && !failed) onDone(); };
+      return;
+    }
+    // Watch the playhead; start the next clip just before this one's silent tail
+    let started = false;
+    const startNext = () => { if (!started) { started = true; playAt(i + 1); } };
+    a.onended = startNext;
+    const watch = () => {
+      if (token !== announceToken || failed || started) return;
+      if (a.duration && a.currentTime >= a.duration - ANNOUNCE_OVERLAP) startNext();
+      else requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  };
+  playAt(0);
 }
 
 function speakPokemon(id) {
@@ -1567,6 +1651,13 @@ function stopAllAudio() {
               .catch(() => {})
               .finally(() => { if (nameClipToken === token) nameClip.muted = false; });
     }
+    announcePlayers.forEach(a => {
+      if (a.src) return;                    // already in use
+      a.src = nameClipUrl('versus');
+      a.muted = true;
+      const p = a.play();
+      if (p) p.then(() => { if (a.muted) a.pause(); }).catch(() => {}).finally(() => { a.muted = false; });
+    });
     // A silent utterance, left to finish on its own: cancelling it straight
     // away made Safari drop the next thing spoken (e.g. a Pokémon's name).
     if (window.speechSynthesis) {
@@ -1737,7 +1828,7 @@ function announceMatchup(left, right, onDone) {
     onDone();
   };
   const fallback = setTimeout(finish, 6000);
-  playNameClips([pokemonClipKey(left.id), 'versus', pokemonClipKey(right.id)], {
+  playMatchupClips(left, right, {
     onDone: finish,
     onFail: () => {
       if (finished) return;
@@ -2244,6 +2335,7 @@ function startNextBattle() {
   // Champion always goes on the left (top on mobile) for the next battle
   battleState.leftPokemon         = champion;
   battleState.rightPokemon        = newChallenger;
+  preloadMatchup(champion, newChallenger);
   battleState.championSide        = 'left';
   battleState.phase               = 'revealing';
   battleState.userPrediction      = null;
@@ -2382,6 +2474,7 @@ function startBattle() {
 
   battleState.leftPokemon  = pool[idxA];
   battleState.rightPokemon = pool[idxB];
+  preloadMatchup(pool[idxA], pool[idxB]);
 
   // t=0 — Fade out start panel (position:absolute via CSS so arena isn't pushed down)
   const startEl = document.getElementById('battle-start');
