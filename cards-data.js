@@ -5,8 +5,9 @@
 // `tcgplayer` product id) for the Classic Collection and promos.
 //   main    = 30th Celebration main set (001–158 + Mew B/G/R)
 //   classic = 30th Classic Collection reprints (001–030)
-//   promo   = 30th Celebration Black Star promos (MEP 094–110)
 //   energy  = 30th-stamped foil Basic Energy, one per booster (MEE 009–016)
+//   promo   = 30th Celebration Black Star promos (MEP 094–110)
+// Order matches our binder: main set, Classic Collection, Energy, promos.
 // Classic Collection cards also carry `printed`: the number printed on
 // the card itself (the original card's number, e.g. Lugia 149/147).
 // -----------------------------------------------------------------
@@ -203,6 +204,14 @@ const CARD_SET_CARDS = [
   {"id": "30th-c-028", "group": "classic", "number": "028", "name": "Zacian V", "rarity": "Classic Collection", "category": "Pokemon", "type": "Metal", "illustrator": "5ban Graphics", "tcgplayer": 716209, "printed": "138/202"},
   {"id": "30th-c-029", "group": "classic", "number": "029", "name": "Lugia", "rarity": "Classic Collection", "category": "Pokemon", "type": "Colorless", "illustrator": "Naoyo Kimura", "tcgplayer": 714386, "printed": "149/147"},
   {"id": "30th-c-030", "group": "classic", "number": "030", "name": "Magikarp", "rarity": "Classic Collection", "category": "Pokemon", "type": "Water", "illustrator": "Shinji Kanda", "tcgplayer": 716210, "printed": "203/193"},
+  {"id": "mee-009", "group": "energy", "number": "MEE 009", "name": "Basic Grass Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Grass", "illustrator": "YOSHIROTTEN", "tcgplayer": 713248},
+  {"id": "mee-010", "group": "energy", "number": "MEE 010", "name": "Basic Fire Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Fire", "illustrator": "YOSHIROTTEN", "tcgplayer": 713249},
+  {"id": "mee-011", "group": "energy", "number": "MEE 011", "name": "Basic Water Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Water", "illustrator": "YOSHIROTTEN", "tcgplayer": 713250},
+  {"id": "mee-012", "group": "energy", "number": "MEE 012", "name": "Basic Lightning Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713251},
+  {"id": "mee-013", "group": "energy", "number": "MEE 013", "name": "Basic Psychic Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Psychic", "illustrator": "YOSHIROTTEN", "tcgplayer": 713252},
+  {"id": "mee-014", "group": "energy", "number": "MEE 014", "name": "Basic Fighting Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Fighting", "illustrator": "YOSHIROTTEN", "tcgplayer": 713253},
+  {"id": "mee-015", "group": "energy", "number": "MEE 015", "name": "Basic Darkness Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Darkness", "illustrator": "YOSHIROTTEN", "tcgplayer": 713254},
+  {"id": "mee-016", "group": "energy", "number": "MEE 016", "name": "Basic Metal Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Metal", "illustrator": "YOSHIROTTEN", "tcgplayer": 713255},
   {"id": "mep-094", "group": "promo", "number": "MEP 094", "name": "Alolan Exeggutor", "rarity": "Promo", "category": "Pokemon", "type": "Grass", "illustrator": "yuu", "tcgplayer": 713262},
   {"id": "mep-095", "group": "promo", "number": "MEP 095", "name": "Lucario", "rarity": "Promo", "category": "Pokemon", "type": "Fighting", "illustrator": "Taiga Kasai", "tcgplayer": 713263},
   {"id": "mep-096", "group": "promo", "number": "MEP 096", "name": "Moltres", "rarity": "Promo", "category": "Pokemon", "type": "Fire", "illustrator": "Krgc", "tcgplayer": 713264},
@@ -219,15 +228,7 @@ const CARD_SET_CARDS = [
   {"id": "mep-107", "group": "promo", "number": "MEP 107", "name": "Pikachu ex", "rarity": "Promo", "category": "Pokemon", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713257},
   {"id": "mep-108", "group": "promo", "number": "MEP 108", "name": "Espeon ex", "rarity": "Promo", "category": "Pokemon", "type": "Psychic", "illustrator": "REND", "tcgplayer": 713258},
   {"id": "mep-109", "group": "promo", "number": "MEP 109", "name": "Pikachu ex", "rarity": "Promo", "category": "Pokemon", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713256},
-  {"id": "mep-110", "group": "promo", "number": "MEP 110", "name": "Umbreon ex", "rarity": "Promo", "category": "Pokemon", "type": "Darkness", "illustrator": "REND", "tcgplayer": 713259},
-  {"id": "mee-009", "group": "energy", "number": "MEE 009", "name": "Basic Grass Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Grass", "illustrator": "YOSHIROTTEN", "tcgplayer": 713248},
-  {"id": "mee-010", "group": "energy", "number": "MEE 010", "name": "Basic Fire Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Fire", "illustrator": "YOSHIROTTEN", "tcgplayer": 713249},
-  {"id": "mee-011", "group": "energy", "number": "MEE 011", "name": "Basic Water Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Water", "illustrator": "YOSHIROTTEN", "tcgplayer": 713250},
-  {"id": "mee-012", "group": "energy", "number": "MEE 012", "name": "Basic Lightning Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Lightning", "illustrator": "YOSHIROTTEN", "tcgplayer": 713251},
-  {"id": "mee-013", "group": "energy", "number": "MEE 013", "name": "Basic Psychic Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Psychic", "illustrator": "YOSHIROTTEN", "tcgplayer": 713252},
-  {"id": "mee-014", "group": "energy", "number": "MEE 014", "name": "Basic Fighting Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Fighting", "illustrator": "YOSHIROTTEN", "tcgplayer": 713253},
-  {"id": "mee-015", "group": "energy", "number": "MEE 015", "name": "Basic Darkness Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Darkness", "illustrator": "YOSHIROTTEN", "tcgplayer": 713254},
-  {"id": "mee-016", "group": "energy", "number": "MEE 016", "name": "Basic Metal Energy", "rarity": "Basic Energy", "category": "Energy", "type": "Metal", "illustrator": "YOSHIROTTEN", "tcgplayer": 713255}
+  {"id": "mep-110", "group": "promo", "number": "MEP 110", "name": "Umbreon ex", "rarity": "Promo", "category": "Pokemon", "type": "Darkness", "illustrator": "REND", "tcgplayer": 713259}
 ];
 
 // -----------------------------------------------------------------

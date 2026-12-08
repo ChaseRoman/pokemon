@@ -11,7 +11,12 @@ const cardsState = {
   search: '',
   visible: [],           // cards currently shown, for modal prev/next
   modalIndex: -1,
+  view: localStorage.getItem('cardsView') === 'binder' ? 'binder' : 'grid',
+  page: 0,               // binder: first page shown (0-based)
 };
+
+const BINDER_SLOTS = 9;  // 3×3 pockets per page, like the real binder
+const wideBinder = window.matchMedia('(min-width: 900px)');   // two-page spread
 
 const foundCardIds = new Set(FOUND_CARD_IDS);
 const rarityByMatch = Object.fromEntries(CARD_RARITIES.map(r => [r.match, r]));
@@ -138,12 +143,21 @@ function updateFilterBadge() {
   badge.hidden = count === 0;
 }
 
-function renderCardGrid() {
+function renderCardGrid({ keepPage = false } = {}) {
   updateFilterBadge();
   const grid = document.getElementById('cards-grid');
   const cards = getVisibleCards();
   cardsState.visible = cards;
   document.getElementById('cards-results-count').textContent = cards.length;
+
+  const binder = cardsState.view === 'binder';
+  grid.hidden = binder;
+  document.getElementById('cards-binder').hidden = !binder;
+  if (binder) {
+    if (!keepPage) cardsState.page = 0;
+    renderBinder();
+    return;
+  }
 
   if (!cards.length) {
     grid.innerHTML = '<p class="cards-empty">No cards match these filters.</p>';
@@ -165,10 +179,93 @@ function renderCardGrid() {
           <span class="tcg-tile-rarity" style="color:${rarity ? rarity.color : 'inherit'}">
             <span aria-hidden="true">${rarity ? rarity.symbol : ''}</span> ${rarity ? rarity.label : ''}
           </span>
-          ${found ? '<span class="tcg-found-badge" aria-hidden="true">✓</span>' : ''}
         </div>
       </button>`;
   }).join('');
+}
+
+// -----------------------------------------------------------------
+// Binder mode — 3×3 pages, flipped like the real binder
+// -----------------------------------------------------------------
+
+function binderPagesPerSpread() {
+  return wideBinder.matches ? 2 : 1;
+}
+
+// Pocket layout matching our binder: cards in order, and each section
+// (main set, Classic Collection, Energy, promos) starts on a fresh page,
+// leaving the rest of the previous page's pockets empty.
+// Returns indexes into cardsState.visible, with null for empty pockets.
+function binderLayout() {
+  const slots = [];
+  const padToPage = () => { while (slots.length % BINDER_SLOTS) slots.push(null); };
+  let prevGroup = null;
+  cardsState.visible.forEach((card, i) => {
+    if (prevGroup !== null && card.group !== prevGroup) padToPage();
+    slots.push(i);
+    prevGroup = card.group;
+  });
+  return slots;
+}
+
+function binderTotalPages() {
+  return Math.max(1, Math.ceil(binderLayout().length / BINDER_SLOTS));
+}
+
+// Binder page holding a card (by index into cardsState.visible)
+function binderPageOf(index) {
+  return Math.floor(binderLayout().indexOf(index) / BINDER_SLOTS);
+}
+
+function binderSlotHtml(index) {
+  const card = index === null ? null : cardsState.visible[index];
+  if (!card) return '<div class="binder-slot binder-slot--empty" aria-hidden="true"></div>';
+  const found = isCardFound(card);
+  return `
+    <button class="binder-slot ${found ? '' : 'binder-slot--missing'}" data-index="${index}"
+            aria-label="${escapeCardText(card.name)} ${escapeCardText(cardNumberLabel(card))}${found ? ', found' : ', not found yet'}">
+      ${cardArtHtml(card, 'low')}
+    </button>`;
+}
+
+function renderBinder() {
+  const per = binderPagesPerSpread();
+  const layout = binderLayout();
+  const total = Math.max(1, Math.ceil(layout.length / BINDER_SLOTS));
+  // Keep the first page of a spread on an even page so spreads stay paired
+  let page = Math.min(Math.max(cardsState.page, 0), total - 1);
+  page -= page % per;
+  cardsState.page = page;
+
+  const spread = document.getElementById('binder-spread');
+  spread.classList.toggle('binder-spread--two', per === 2);
+  let html = '';
+  for (let p = page; p < page + per; p++) {
+    const side = per === 2 ? (p === page ? 'binder-page--left' : 'binder-page--right') : '';
+    if (p >= total) { html += `<div class="binder-page binder-page--blank ${side}"></div>`; continue; }
+    let slots = '';
+    for (let i = 0; i < BINDER_SLOTS; i++) slots += binderSlotHtml(layout[p * BINDER_SLOTS + i] ?? null);
+    html += `<div class="binder-page ${side}" aria-label="Page ${p + 1}">${slots}</div>`;
+  }
+  spread.innerHTML = cardsState.visible.length
+    ? html : '<p class="cards-empty">No cards match these filters.</p>';
+
+  const last = Math.min(page + per, total);
+  document.getElementById('binder-page-label').textContent =
+    per === 2 && last > page + 1 ? `Pages ${page + 1}–${last} of ${total}` : `Page ${page + 1} of ${total}`;
+  document.getElementById('binder-prev').disabled = page === 0;
+  document.getElementById('binder-next').disabled = page + per >= total;
+}
+
+function setCardsView(view) {
+  cardsState.view = view;
+  localStorage.setItem('cardsView', view);
+  document.querySelectorAll('.cards-view-btn').forEach(b => {
+    const active = b.dataset.view === view;
+    b.classList.toggle('cards-view-btn--active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  renderCardGrid();
 }
 
 // -----------------------------------------------------------------
@@ -207,9 +304,15 @@ function openCardDetail(index) {
 function closeCardDetail() {
   document.getElementById('cards-modal').hidden = true;
   document.body.style.overflow = '';
-  const tile = document.querySelector(`.tcg-tile[data-index="${cardsState.modalIndex}"]`);
-  if (tile) tile.focus();
+  const index = cardsState.modalIndex;
   cardsState.modalIndex = -1;
+  // Binder: if you swiped to a card on another page, land on that page
+  if (cardsState.view === 'binder' && index >= 0) {
+    cardsState.page = binderPageOf(index);
+    renderBinder();
+  }
+  const el = document.querySelector(`#cards-section [data-index="${index}"]`);
+  if (el) el.focus({ preventScroll: true });
 }
 
 function stepCardDetail(delta) {
@@ -228,7 +331,39 @@ function initCardsPage() {
 
   renderCardsProgress();
   renderRarityFilters();
-  renderCardGrid();
+  setCardsView(cardsState.view);
+
+  // Binder: view toggle, page turns (swipe, arrows, keys), taps open a card
+  document.querySelectorAll('.cards-view-btn').forEach(btn => {
+    btn.addEventListener('click', () => setCardsView(btn.dataset.view));
+  });
+  const binderSpread = document.getElementById('binder-spread');
+  const binderPager = attachPageTurn(binderSpread, {
+    canMove: dir => {
+      const next = cardsState.page + dir * binderPagesPerSpread();
+      return next >= 0 && next < binderTotalPages();
+    },
+    onMove: dir => {
+      cardsState.page += dir * binderPagesPerSpread();
+      renderBinder();
+    },
+  });
+  document.getElementById('binder-prev').addEventListener('click', () => binderPager.flip(-1));
+  document.getElementById('binder-next').addEventListener('click', () => binderPager.flip(1));
+  binderSpread.addEventListener('click', e => {
+    const slot = e.target.closest('.binder-slot[data-index]');
+    if (slot) openCardDetail(Number(slot.dataset.index));
+  });
+  document.addEventListener('keydown', e => {
+    if (cardsState.view !== 'binder' || document.getElementById('cards-section').hidden) return;
+    if (!document.getElementById('cards-modal').hidden) return;
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); binderPager.flip(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); binderPager.flip(1); }
+  });
+  wideBinder.addEventListener('change', () => {
+    if (cardsState.view === 'binder') renderBinder();
+  });
 
   const filterToggle = document.getElementById('cards-filter-toggle');
   const filterPanel  = document.getElementById('cards-filter-panel');
