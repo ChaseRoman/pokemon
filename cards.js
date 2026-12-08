@@ -160,14 +160,12 @@ function renderCardGrid() {
           ${cardArtHtml(card, 'low')}
         </div>
         <div class="tcg-tile-info">
-          <span class="tcg-tile-top">
-            <span class="tcg-tile-number">${escapeCardText(cardNumberLabel(card))}</span>
-            ${found ? '<span class="tcg-found-badge" aria-hidden="true">✓</span>' : ''}
-          </span>
+          <span class="tcg-tile-number">${escapeCardText(cardNumberLabel(card))}</span>
           <span class="tcg-tile-name">${escapeCardText(card.name)}</span>
           <span class="tcg-tile-rarity" style="color:${rarity ? rarity.color : 'inherit'}">
             <span aria-hidden="true">${rarity ? rarity.symbol : ''}</span> ${rarity ? rarity.label : ''}
           </span>
+          ${found ? '<span class="tcg-found-badge" aria-hidden="true">✓</span>' : ''}
         </div>
       </button>`;
   }).join('');
