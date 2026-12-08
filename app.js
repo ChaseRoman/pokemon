@@ -438,7 +438,7 @@ function derivePhonetic(displayName) {
 // <audio> element. iOS treats that as media, like the battle music, so it
 // plays even with the silent switch on — Web Speech is muted by it.
 // Live speech synthesis is the fallback if a clip can't play.
-const NAME_CLIP_VERSION = 2;   // bump if the clips are regenerated
+const NAME_CLIP_VERSION = 3;   // bump if the clips are regenerated
 const nameClip = new Audio();
 nameClip.preload = 'auto';
 let nameClipToken = 0;         // bumps on every new request / stop
