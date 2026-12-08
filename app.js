@@ -2339,23 +2339,38 @@ function initBattlePage() {
 function initNavigation() {
   const appShell      = document.querySelector('.app-shell');
   const battleSection = document.getElementById('battle-section');
+  const cardsSection  = document.getElementById('cards-section');
   const tabs          = document.querySelectorAll('.nav-tab');
+  let currentView     = 'pokedex';
 
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.toggle('nav-tab--active', t === tab));
-      if (tab.dataset.view === 'battle') {
-        appShell.hidden      = true;
-        battleSection.hidden = false;
-        initBattlePage();
-      } else {
+      const view = tab.dataset.view;
+      if (view === currentView) return;
+
+      if (currentView === 'battle') {
         // Leaving battle — stop audio and reset streak
         stopAllAudio();
         window.speechSynthesis && window.speechSynthesis.cancel();
         correctStreak = 0;
-        battleSection.hidden = true;
-        appShell.hidden      = false;
       }
+      currentView = view;
+
+      tabs.forEach(t => t.classList.toggle('nav-tab--active', t === tab));
+      appShell.hidden      = view !== 'pokedex';
+      battleSection.hidden = view !== 'battle';
+      cardsSection.hidden  = view !== 'cards';
+
+      if (view === 'battle') {
+        initBattlePage();
+      } else if (view === 'cards') {
+        initCardsPage();
+        document.querySelector('.site-header .subtitle').textContent =
+          `30th Celebration · ${CARD_SET_CARDS.length} cards`;
+      } else {
+        updateHeaderSubtitle();
+      }
+      window.scrollTo(0, 0);
     });
   });
 }

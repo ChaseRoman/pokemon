@@ -1,0 +1,259 @@
+// =================================================================
+// Cards tab — 30th Celebration checklist
+// Shows every card in the set; ones we haven't found are dimmed.
+// Data lives in cards-data.js (CARD_SET_CARDS, FOUND_CARD_IDS).
+// =================================================================
+
+const cardsState = {
+  initialized: false,
+  rarities: new Set(),   // empty = all rarities
+  show: 'all',           // 'all' | 'found' | 'missing'
+  search: '',
+  visible: [],           // cards currently shown, for modal prev/next
+  modalIndex: -1,
+};
+
+const foundCardIds = new Set(FOUND_CARD_IDS);
+const rarityByMatch = Object.fromEntries(CARD_RARITIES.map(r => [r.match, r]));
+
+const GROUP_LABELS = {
+  main: '30th Celebration',
+  classic: 'Classic Collection',
+  promo: 'Black Star Promo',
+};
+
+function escapeCardText(s) {
+  return String(s ?? '').replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
+function isCardFound(card) {
+  return foundCardIds.has(card.id);
+}
+
+function cardNumberLabel(card) {
+  if (card.group === 'promo') return card.number;
+  if (card.group === 'classic') return `CLC ${card.number}`;
+  return `#${card.number}`;
+}
+
+// -----------------------------------------------------------------
+// Rendering
+// -----------------------------------------------------------------
+
+function renderCardsProgress() {
+  const total = CARD_SET_CARDS.length;
+  const found = CARD_SET_CARDS.filter(isCardFound).length;
+  const pct = total ? Math.round((found / total) * 100) : 0;
+  document.getElementById('cards-progress-count').textContent = `${found} / ${total}`;
+  document.getElementById('cards-progress-pct').textContent = `${pct}%`;
+  document.getElementById('cards-progress-fill').style.width = `${pct}%`;
+}
+
+function renderRarityFilters() {
+  const list = document.getElementById('cards-rarity-list');
+  list.innerHTML = CARD_RARITIES.map(r => {
+    const inRarity = CARD_SET_CARDS.filter(c => c.rarity === r.match);
+    const found = inRarity.filter(isCardFound).length;
+    return `
+      <label class="rarity-chip" style="--rarity-color:${r.color}">
+        <input type="checkbox" value="${r.key}">
+        <span class="rarity-chip-body">
+          <span class="rarity-chip-symbol" aria-hidden="true">${r.symbol}</span>
+          <span class="rarity-chip-label">${r.label}</span>
+          <span class="rarity-chip-count">${found}/${inRarity.length}</span>
+        </span>
+      </label>`;
+  }).join('');
+
+  list.querySelectorAll('input').forEach(input => {
+    input.addEventListener('change', () => {
+      if (input.checked) cardsState.rarities.add(input.value);
+      else cardsState.rarities.delete(input.value);
+      renderCardGrid();
+    });
+  });
+}
+
+function getVisibleCards() {
+  const q = cardsState.search.trim().toLowerCase();
+  const allowed = new Set(
+    CARD_RARITIES.filter(r => cardsState.rarities.has(r.key)).map(r => r.match)
+  );
+  return CARD_SET_CARDS.filter(card => {
+    if (allowed.size && !allowed.has(card.rarity)) return false;
+    if (cardsState.show === 'found' && !isCardFound(card)) return false;
+    if (cardsState.show === 'missing' && isCardFound(card)) return false;
+    if (q && !card.name.toLowerCase().includes(q) && !card.number.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function cardImageUrl(card, size) {
+  if (card.image) return `${card.image}/${size}.webp`;   // TCGdex scan
+  if (card.tcgplayer) {                                   // TCGplayer product image
+    const dims = size === 'high' ? '1000x1000' : '400x400';
+    return `https://tcgplayer-cdn.tcgplayer.com/product/${card.tcgplayer}_in_${dims}.jpg`;
+  }
+  return null;
+}
+
+function cardPlaceholderHtml(card) {
+  const color = CARD_TYPE_COLORS[card.type] || '#5a6b8c';
+  const rarity = rarityByMatch[card.rarity];
+  return `
+    <div class="tcg-art-placeholder" style="--type-color:${color}">
+      <span class="tcg-ph-group">${GROUP_LABELS[card.group]}</span>
+      <span class="tcg-ph-name">${escapeCardText(card.name)}</span>
+      <span class="tcg-ph-type">${escapeCardText(card.type || '')}</span>
+      <span class="tcg-ph-symbol" style="color:${rarity ? rarity.color : '#fff'}">${rarity ? rarity.symbol : ''}</span>
+      <span class="tcg-ph-number">${escapeCardText(cardNumberLabel(card))}</span>
+    </div>`;
+}
+
+// Card scan, falling back to a drawn stand-in if there's no image
+// or it fails to load. Sideways cards (BREAK, LEGEND halves) are
+// detected on load and turned upright to fill the portrait frame.
+function cardArtHtml(card, size) {
+  const url = cardImageUrl(card, size);
+  if (!url) return cardPlaceholderHtml(card);
+  return `
+    <div class="tcg-art">
+      <img class="tcg-art-img" src="${url}" alt="${escapeCardText(card.name)} card" loading="lazy" decoding="async"
+           onload="if (this.naturalWidth > this.naturalHeight) this.parentNode.classList.add('tcg-art--landscape')"
+           onerror="this.parentNode.classList.add('tcg-art--failed')">
+      ${cardPlaceholderHtml(card)}
+    </div>`;
+}
+
+function renderCardGrid() {
+  const grid = document.getElementById('cards-grid');
+  const cards = getVisibleCards();
+  cardsState.visible = cards;
+  document.getElementById('cards-results-count').textContent = cards.length;
+
+  if (!cards.length) {
+    grid.innerHTML = '<p class="cards-empty">No cards match these filters.</p>';
+    return;
+  }
+
+  grid.innerHTML = cards.map((card, i) => {
+    const found = isCardFound(card);
+    const rarity = rarityByMatch[card.rarity];
+    return `
+      <button class="tcg-tile ${found ? 'tcg-tile--found' : 'tcg-tile--missing'}" data-index="${i}" role="listitem"
+              aria-label="${escapeCardText(card.name)} ${escapeCardText(cardNumberLabel(card))}, ${rarity ? rarity.label : ''}${found ? ', found' : ', not found yet'}">
+        <div class="tcg-tile-art">
+          ${cardArtHtml(card, 'low')}
+          ${found ? '<span class="tcg-found-badge" aria-hidden="true">✓</span>' : ''}
+        </div>
+        <div class="tcg-tile-info">
+          <span class="tcg-tile-number">${escapeCardText(cardNumberLabel(card))}</span>
+          <span class="tcg-tile-name">${escapeCardText(card.name)}</span>
+          <span class="tcg-tile-rarity" style="color:${rarity ? rarity.color : 'inherit'}">
+            <span aria-hidden="true">${rarity ? rarity.symbol : ''}</span> ${rarity ? rarity.label : ''}
+          </span>
+        </div>
+      </button>`;
+  }).join('');
+}
+
+// -----------------------------------------------------------------
+// Card detail modal
+// -----------------------------------------------------------------
+
+function openCardDetail(index) {
+  const card = cardsState.visible[index];
+  if (!card) return;
+  cardsState.modalIndex = index;
+  const rarity = rarityByMatch[card.rarity];
+  const found = isCardFound(card);
+
+  document.getElementById('cards-modal-body').innerHTML = `
+    <div class="cards-modal-art ${found ? '' : 'cards-modal-art--missing'}">${cardArtHtml(card, 'high')}</div>
+    <div class="cards-modal-details">
+      <h2 id="cards-modal-title">${escapeCardText(card.name)}</h2>
+      <dl>
+        <dt>Number</dt><dd>${escapeCardText(cardNumberLabel(card))}</dd>
+        <dt>Set</dt><dd>${GROUP_LABELS[card.group]}</dd>
+        <dt>Rarity</dt><dd style="color:${rarity ? rarity.color : 'inherit'}">${rarity ? `${rarity.symbol} ${rarity.label}` : '—'}</dd>
+        ${card.type ? `<dt>Type</dt><dd>${escapeCardText(card.type)}</dd>` : ''}
+        ${card.illustrator ? `<dt>Artist</dt><dd>${escapeCardText(card.illustrator)}</dd>` : ''}
+      </dl>
+      <p class="cards-modal-status ${found ? 'is-found' : ''}">${found ? '✓ In our collection' : 'Still looking for this one'}</p>
+    </div>`;
+
+  const modal = document.getElementById('cards-modal');
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  document.getElementById('cards-modal-close').focus();
+}
+
+function closeCardDetail() {
+  document.getElementById('cards-modal').hidden = true;
+  document.body.style.overflow = '';
+  const tile = document.querySelector(`.tcg-tile[data-index="${cardsState.modalIndex}"]`);
+  if (tile) tile.focus();
+  cardsState.modalIndex = -1;
+}
+
+function stepCardDetail(delta) {
+  const n = cardsState.visible.length;
+  if (!n || cardsState.modalIndex < 0) return;
+  openCardDetail((cardsState.modalIndex + delta + n) % n);
+}
+
+// -----------------------------------------------------------------
+// Init
+// -----------------------------------------------------------------
+
+function initCardsPage() {
+  if (cardsState.initialized) return;
+  cardsState.initialized = true;
+
+  renderCardsProgress();
+  renderRarityFilters();
+  renderCardGrid();
+
+  document.getElementById('cards-search').addEventListener('input', e => {
+    cardsState.search = e.target.value;
+    renderCardGrid();
+  });
+
+  document.querySelectorAll('.cards-show-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cardsState.show = btn.dataset.show;
+      document.querySelectorAll('.cards-show-btn').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('cards-show-btn--active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      renderCardGrid();
+    });
+  });
+
+  document.getElementById('cards-reset').addEventListener('click', () => {
+    cardsState.rarities.clear();
+    cardsState.search = '';
+    document.getElementById('cards-search').value = '';
+    document.querySelectorAll('#cards-rarity-list input').forEach(i => { i.checked = false; });
+    document.querySelector('.cards-show-btn[data-show="all"]').click();
+  });
+
+  document.getElementById('cards-grid').addEventListener('click', e => {
+    const tile = e.target.closest('.tcg-tile');
+    if (tile) openCardDetail(Number(tile.dataset.index));
+  });
+
+  document.getElementById('cards-modal-close').addEventListener('click', closeCardDetail);
+  document.getElementById('cards-modal-backdrop').addEventListener('click', closeCardDetail);
+  document.getElementById('cards-modal-prev').addEventListener('click', () => stepCardDetail(-1));
+  document.getElementById('cards-modal-next').addEventListener('click', () => stepCardDetail(1));
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('cards-modal').hidden) return;
+    if (e.key === 'Escape') closeCardDetail();
+    else if (e.key === 'ArrowLeft') stepCardDetail(-1);
+    else if (e.key === 'ArrowRight') stepCardDetail(1);
+  });
+}
