@@ -158,10 +158,12 @@ function renderCardGrid() {
               aria-label="${escapeCardText(card.name)} ${escapeCardText(cardNumberLabel(card))}, ${rarity ? rarity.label : ''}${found ? ', found' : ', not found yet'}">
         <div class="tcg-tile-art">
           ${cardArtHtml(card, 'low')}
-          ${found ? '<span class="tcg-found-badge" aria-hidden="true">✓</span>' : ''}
         </div>
         <div class="tcg-tile-info">
-          <span class="tcg-tile-number">${escapeCardText(cardNumberLabel(card))}</span>
+          <span class="tcg-tile-top">
+            <span class="tcg-tile-number">${escapeCardText(cardNumberLabel(card))}</span>
+            ${found ? '<span class="tcg-found-badge" aria-hidden="true">✓</span>' : ''}
+          </span>
           <span class="tcg-tile-name">${escapeCardText(card.name)}</span>
           <span class="tcg-tile-rarity" style="color:${rarity ? rarity.color : 'inherit'}">
             <span aria-hidden="true">${rarity ? rarity.symbol : ''}</span> ${rarity ? rarity.label : ''}

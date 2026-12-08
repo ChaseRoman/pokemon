@@ -2686,21 +2686,27 @@ body {
   display: block;
 }
 
+/* Found check: sits in the info strip, right of the number, never over the card */
+.tcg-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 20px;
+}
+
 .tcg-found-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 26px;
-  height: 26px;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--accent-yellow);
   color: #1a1a2e;
   font-weight: 900;
-  font-size: 0.85rem;
+  font-size: 0.7rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
 }
 
 /* Stand-in art for cards without a scan */
