@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pokédex</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261208b">
 </head>
 <body>
 
@@ -28,7 +28,7 @@
       <div class="ball-bottom"></div>
       <div class="ball-center"></div>
     </div>
-    <h1>Pokédex</h1>
+    <h1 class="visually-hidden">Pokédex</h1>
     <nav class="header-nav" aria-label="App sections">
       <button class="nav-tab nav-tab--active" data-view="pokedex" id="tab-pokedex">Pokédex</button>
       <button class="nav-tab" data-view="battle" id="tab-battle">⚔ Battle</button>
@@ -343,6 +343,7 @@
       <div class="cards-modal-body" id="cards-modal-body"></div>
       <button class="modal-nav-btn modal-nav-next" id="cards-modal-next" aria-label="Next card">&#8250;</button>
     </div>
+    <p class="swipe-hint" aria-hidden="true">‹ Swipe to flip ›</p>
   </div>
 
   <!-- TCG Card Modal -->
@@ -356,11 +357,13 @@
       </div>
       <button class="modal-nav-btn modal-nav-next" id="modal-nav-next" aria-label="Next Pokémon">&#8250;</button>
     </div>
+    <p class="swipe-hint" aria-hidden="true">‹ Swipe to flip ›</p>
   </div>
 
-  <script src="data.js"></script>
-  <script src="cards-data.js"></script>
-  <script src="cards.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=20261208b"></script>
+  <script src="swipe.js?v=20261208b"></script>
+  <script src="cards-data.js?v=20261208b"></script>
+  <script src="cards.js?v=20261208b"></script>
+  <script src="app.js?v=20261208b"></script>
 </body>
 </html>

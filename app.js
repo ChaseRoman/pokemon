@@ -392,12 +392,22 @@ function speakPokemon(id) {
   const phonetic = PHONETIC_PRONUNCIATIONS[id] || (pokemon ? derivePhonetic(pokemon.displayName) : '');
   const text     = phonetic ? toSpeakable(phonetic) : pokemon?.displayName || '';
   if (!text) return;
-  window.speechSynthesis.cancel();
+  const synth = window.speechSynthesis;
+  if (synth.paused) synth.resume();
   const utt  = new SpeechSynthesisUtterance(text);
   utt.lang   = 'en-US';
   utt.rate   = 0.82;
   utt.pitch  = 1.0;
-  window.speechSynthesis.speak(utt);
+  // Keep a reference so Safari doesn't garbage-collect it mid-sentence
+  speakPokemon.current = utt;
+  if (synth.speaking || synth.pending) {
+    // iOS Safari drops an utterance queued straight after cancel(),
+    // so only cancel when something is playing and give it a moment.
+    synth.cancel();
+    setTimeout(() => synth.speak(utt), 120);
+  } else {
+    synth.speak(utt);
+  }
 }
 
 // -----------------------------------------------------------------
@@ -1158,13 +1168,21 @@ function wireEvents() {
   // Modal close: backdrop, close button, Escape + arrow navigation
   document.getElementById('modal-backdrop').addEventListener('click', closeModal);
   document.getElementById('modal-close-btn').addEventListener('click', closeModal);
-  modalNavPrev.addEventListener('click', () => navigateModal(-1));
-  modalNavNext.addEventListener('click', () => navigateModal(1));
+  // Swipe the card like a book page; arrows and keys use the same turn
+  const modalPager = attachPageTurn(tcgCardInner, {
+    canMove: dir => {
+      const i = currentModalIndex + dir;
+      return currentModalIndex >= 0 && i >= 0 && i < state.filteredPokemon.length;
+    },
+    onMove: dir => navigateModal(dir),
+  });
+  modalNavPrev.addEventListener('click', () => modalPager.flip(-1));
+  modalNavNext.addEventListener('click', () => modalPager.flip(1));
   document.addEventListener('keydown', e => {
     if (cardModal.hidden) return;
     if (e.key === 'Escape')     { closeModal(); return; }
-    if (e.key === 'ArrowLeft')  { e.preventDefault(); navigateModal(-1); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); navigateModal(1); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); modalPager.flip(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); modalPager.flip(1); }
   });
 
   // Mobile sidebar toggle
@@ -1423,10 +1441,12 @@ function stopAllAudio() {
       if (p) p.then(() => { a.pause(); a.currentTime = 0; a.volume = v; }).catch(() => {});
     });
     // Also prime speech synthesis on iOS (must call from user gesture context)
+    // A silent utterance, left to finish on its own: cancelling it straight
+    // away made Safari drop the next thing spoken (e.g. a Pokémon's name).
     if (window.speechSynthesis) {
-      const primer = new SpeechSynthesisUtterance('');
+      const primer = new SpeechSynthesisUtterance(' ');
+      primer.volume = 0;
       window.speechSynthesis.speak(primer);
-      window.speechSynthesis.cancel();
     }
   }
   document.addEventListener('touchstart', unlock, { once: true, capture: true });

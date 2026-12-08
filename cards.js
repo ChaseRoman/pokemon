@@ -185,9 +185,10 @@ function openCardDetail(index) {
     </div>`;
 
   const modal = document.getElementById('cards-modal');
+  const wasHidden = modal.hidden;
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
-  document.getElementById('cards-modal-close').focus();
+  if (wasHidden) document.getElementById('cards-modal-close').focus({ preventScroll: true });
 }
 
 function closeCardDetail() {
@@ -248,12 +249,17 @@ function initCardsPage() {
 
   document.getElementById('cards-modal-close').addEventListener('click', closeCardDetail);
   document.getElementById('cards-modal-backdrop').addEventListener('click', closeCardDetail);
-  document.getElementById('cards-modal-prev').addEventListener('click', () => stepCardDetail(-1));
-  document.getElementById('cards-modal-next').addEventListener('click', () => stepCardDetail(1));
+  // Swipe the card like a book page; arrows and keys use the same turn
+  const pager = attachPageTurn(document.getElementById('cards-modal-body'), {
+    canMove: () => cardsState.visible.length > 1 && cardsState.modalIndex >= 0,
+    onMove: dir => stepCardDetail(dir),
+  });
+  document.getElementById('cards-modal-prev').addEventListener('click', () => pager.flip(-1));
+  document.getElementById('cards-modal-next').addEventListener('click', () => pager.flip(1));
   document.addEventListener('keydown', e => {
     if (document.getElementById('cards-modal').hidden) return;
     if (e.key === 'Escape') closeCardDetail();
-    else if (e.key === 'ArrowLeft') stepCardDetail(-1);
-    else if (e.key === 'ArrowRight') stepCardDetail(1);
+    else if (e.key === 'ArrowLeft') pager.flip(-1);
+    else if (e.key === 'ArrowRight') pager.flip(1);
   });
 }

@@ -2860,17 +2860,29 @@ body {
   .cards-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
   .tcg-tile-name { font-size: 0.76rem; }
   .cards-modal-body { flex-direction: column; padding: 14px; gap: 14px; }
-  .cards-modal-art { width: min(280px, 62vw); }
+  .cards-modal-art { width: min(320px, calc(100vw - 56px)); }
   .cards-modal-details { min-width: 0; width: 100%; }
 }
 
-/* Header: fit three nav tabs on small phones */
+/* Hidden visually, still read by screen readers (e.g. the page title) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header: Poké Ball + three tabs on small phones */
 @media (max-width: 520px) {
-  .site-header { padding: 0 12px; gap: 8px; }
-  .site-header h1 { font-size: 1.15rem; }
-  .pokeball-logo { width: 28px; height: 28px; }
-  .header-nav { margin-left: auto; gap: 2px; }
-  .nav-tab { padding: 4px 7px; font-size: 0.66rem; letter-spacing: 0.03em; }
+  .site-header { padding: 0 12px; gap: 10px; }
+  .pokeball-logo { width: 30px; height: 30px; }
+  .header-nav { margin-left: 0; gap: 4px; flex: 1; justify-content: space-between; }
+  .nav-tab { flex: 1; padding: 6px 4px; font-size: 0.7rem; letter-spacing: 0.03em; text-align: center; }
 }
 
 /* Scan with fallback stand-in (shown only if the image fails) */
@@ -2888,3 +2900,62 @@ body {
 .tcg-art .tcg-art-placeholder { display: none; }
 .tcg-art--failed .tcg-art-img { display: none; }
 .tcg-art--failed .tcg-art-placeholder { display: flex; }
+
+/* =========================================================
+   Page-turn swipe (Pokédex card + Cards tab viewers)
+   ========================================================= */
+
+.page-turn {
+  touch-action: pan-y;          /* we handle horizontal drags, browser scrolls vertically */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.page-turn img {
+  -webkit-user-drag: none;      /* stop the browser's own image drag hijacking the swipe */
+  user-select: none;
+}
+
+.page-turn--dragging {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
+}
+
+.modal-overlay { flex-direction: column; }
+
+.swipe-hint {
+  display: none;
+  position: relative;
+  z-index: 1;
+  margin-top: 10px;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+/* Phones & touch screens: swipe instead of arrows, close button pinned */
+@media (hover: none) and (pointer: coarse), (max-width: 700px) {
+  .modal-nav-btn { display: none; }
+  .swipe-hint { display: block; }
+  .modal-overlay { padding: 60px 12px 14px; }
+  .modal-container { max-width: 100%; }
+
+  .modal-close-btn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+    background: rgba(20, 20, 30, 0.92);
+  }
+
+  #tcg-card-inner,
+  .cards-modal-body {
+    max-width: 100%;
+    max-height: calc(100vh - 110px);
+    max-height: calc(100dvh - 110px);
+  }
+}
