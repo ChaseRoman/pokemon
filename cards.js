@@ -209,20 +209,12 @@ function binderPagesPerSpread() {
   return wideBinder.matches ? 2 : 1;
 }
 
-// Pocket layout matching our binder: cards in order, and each section
-// (main set, Classic Collection, Energy, promos) starts on a fresh page,
-// leaving the rest of the previous page's pockets empty.
-// Returns indexes into cardsState.visible, with null for empty pockets.
+// Pocket layout matching our binder: every card in order (main set,
+// Classic Collection, Energy, promos) back to back, no empty pockets —
+// the 216-pocket binder holds the full set exactly (24 pages of 9).
+// Returns indexes into cardsState.visible.
 function binderLayout() {
-  const slots = [];
-  const padToPage = () => { while (slots.length % BINDER_SLOTS) slots.push(null); };
-  let prevGroup = null;
-  cardsState.visible.forEach((card, i) => {
-    if (prevGroup !== null && card.group !== prevGroup) padToPage();
-    slots.push(i);
-    prevGroup = card.group;
-  });
-  return slots;
+  return cardsState.visible.map((_, i) => i);
 }
 
 function binderTotalPages() {
