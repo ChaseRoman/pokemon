@@ -1619,6 +1619,13 @@ const victoryAudio = new Audio('audio/victory.mp3');
 startAudio.loop  = true;
 battleAudio.loop = true;
 
+// Play a battle track for real (also ends any first-tap warm-up on it)
+function playTrack(a) {
+  a.warmingUp = false;
+  a.muted = false;
+  return a.play().catch(() => {});
+}
+
 function stopAllAudio() {
   [startAudio, revealAudio, battleAudio, winnerAudio, defeatAudio, victoryAudio].forEach(a => {
     a.pause();
@@ -1633,11 +1640,19 @@ function stopAllAudio() {
   function unlock() {
     if (unlocked) return;
     unlocked = true;
+    // Muted, not volume 0: iPhones ignore volume changes from web pages, so
+    // the old volume-0 warm-up played every battle track out loud on the
+    // first tap after a page load.
     [startAudio, revealAudio, battleAudio, winnerAudio, defeatAudio, victoryAudio].forEach(a => {
-      const v = a.volume;
-      a.volume = 0;
+      a.warmingUp = true;
+      a.muted = true;
       const p = a.play();
-      if (p) p.then(() => { a.pause(); a.currentTime = 0; a.volume = v; }).catch(() => {});
+      const settle = () => {
+        if (a.warmingUp) { a.pause(); a.currentTime = 0; }   // skip if the game started it meanwhile
+        a.warmingUp = false;
+        a.muted = false;
+      };
+      if (p) p.then(settle, settle); else settle();
     });
     // Also prime speech synthesis on iOS (must call from user gesture context)
     // Unlock the name-clip player too (muted, so it's silent). Skip the
@@ -1787,7 +1802,7 @@ function revealPokemon(side, pokemon) {
   wrap.style.display = 'none';
   reveal.hidden = false;
   revealAudio.currentTime = 0;
-  revealAudio.play().catch(() => {});
+  playTrack(revealAudio);
 
   // Apply ground quake effect for ground-type
   if (pokemon.types[0] === 'ground') {
@@ -1963,7 +1978,7 @@ function slideWinnerToCenter(winnerSide, loserSide) {
 function runBattleAnimation() {
   battleState.phase = 'battling';
   stopAllAudio();
-  battleAudio.play().catch(() => {}); // start looping battle music
+  playTrack(battleAudio); // start looping battle music
 
   // Winner determined by effective stats: champion uses worn-down stats, challenger uses base
   const prevChampSide = battleState.championSide;
@@ -2112,7 +2127,7 @@ function showBattleResult(winner) {
 
   if (correct) {
     // ── Correct prediction ──
-    winnerAudio.play().catch(() => {});
+    playTrack(winnerAudio);
     correctStreak++;
     updateStreakDisplay();
 
@@ -2122,7 +2137,7 @@ function showBattleResult(winner) {
       document.getElementById('battle-results').hidden = false;
       const goVictory = () => {
         stopAllAudio();
-        victoryAudio.play().catch(() => {});
+        playTrack(victoryAudio);
         showVictoryBanner();
       };
       const fallback = setTimeout(goVictory, 6000);
@@ -2150,7 +2165,7 @@ function showBattleResult(winner) {
 
   } else {
     // ── Wrong prediction (or no prediction) ──
-    defeatAudio.play().catch(() => {});
+    playTrack(defeatAudio);
     correctStreak = 0;
 
     // Show face-off with only the red "New Battle" button — no auto-reset
@@ -2465,7 +2480,7 @@ function startBattle() {
     alert('Not enough Pokémon match your filters. Please broaden your selection.');
     battleState.isRunning = false;
     battleState.phase     = 'idle';
-    startAudio.play().catch(() => {});
+    playTrack(startAudio);
     return;
   }
   const idxA = Math.floor(Math.random() * pool.length);
@@ -2525,7 +2540,7 @@ function startBattle() {
 function initBattlePage() {
   stopSpeech();
   stopAllAudio();
-  startAudio.play().catch(() => {});
+  playTrack(startAudio);
 
   const startEl   = document.getElementById('battle-start');
   const arena     = document.getElementById('battle-arena');
