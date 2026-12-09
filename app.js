@@ -1079,13 +1079,49 @@ function updateNavButtons() {
   modalNavNext.disabled = currentModalIndex >= state.filteredPokemon.length - 1;
 }
 
+// Card details being downloaded right now, so the open card and the
+// neighbour preloads never fetch the same Pokémon twice
+const cardDataInflight = new Map();   // id → Promise
+const preloadedArtwork = new Map();   // id → Image (kept so the download finishes)
+
+function loadCardData(pokemon) {
+  if (cardDataCache.has(pokemon.id)) return Promise.resolve(cardDataCache.get(pokemon.id));
+  if (!cardDataInflight.has(pokemon.id)) {
+    const p = fetchCardData(pokemon).finally(() => cardDataInflight.delete(pokemon.id));
+    cardDataInflight.set(pokemon.id, p);
+  }
+  return cardDataInflight.get(pokemon.id);
+}
+
+// Load the cards one before and one after this one (details + artwork)
+// in the background, so swiping to them is instant
+function preloadNeighbors(index) {
+  [index - 1, index + 1].forEach(i => {
+    const p = state.filteredPokemon[i];
+    if (!p) return;
+    if (!preloadedArtwork.has(p.id)) {
+      const img = new Image();
+      img.src = p.imageUrl;
+      preloadedArtwork.set(p.id, img);
+    }
+    loadCardData(p).catch(() => {});
+  });
+}
+
+function renderModalCard(pokemon, extraData) {
+  tcgCardInner.innerHTML = '';
+  const card = buildTcgCard(pokemon, extraData);
+  card.querySelector('.tcg-name-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    speakPokemon(pokemon.id);
+  });
+  tcgCardInner.appendChild(card);
+}
+
 function openModal(pokemon) {
   // Track position in the filtered list for arrow navigation
   currentModalIndex = state.filteredPokemon.findIndex(p => p.id === pokemon.id);
-
-  // Show skeleton immediately
-  tcgCardInner.innerHTML = '';
-  tcgCardInner.appendChild(buildTcgSkeletonCard());
+  const index = currentModalIndex;
 
   cardModal.hidden = false;
   document.body.style.overflow = 'hidden';
@@ -1097,25 +1133,28 @@ function openModal(pokemon) {
   // TTS for the pokemon name on open
   speakPokemon(pokemon.id);
 
-  // Fetch extra data, then replace skeleton with real card
-  fetchCardData(pokemon).then(extraData => {
-    tcgCardInner.innerHTML = '';
-    const card = buildTcgCard(pokemon, extraData);
-    card.querySelector('.tcg-name-btn').addEventListener('click', e => {
-      e.stopPropagation();
-      speakPokemon(pokemon.id);
-    });
-    tcgCardInner.appendChild(card);
+  // Already loaded (e.g. preloaded as a neighbour): show it straight away
+  if (cardDataCache.has(pokemon.id)) {
+    renderModalCard(pokemon, cardDataCache.get(pokemon.id));
+    preloadNeighbors(index);
+    return;
+  }
+
+  // Otherwise show the skeleton while this card loads
+  tcgCardInner.innerHTML = '';
+  tcgCardInner.appendChild(buildTcgSkeletonCard());
+
+  // Only fill in if this card is still the one showing (swiping on fast
+  // could otherwise let a slow, earlier card replace the current one)
+  const stillShowing = () => !cardModal.hidden && currentModalIndex === index &&
+    state.filteredPokemon[index]?.id === pokemon.id;
+
+  loadCardData(pokemon).then(extraData => {
+    if (stillShowing()) renderModalCard(pokemon, extraData);
   }).catch(err => {
     console.error('Failed to load card data:', err);
-    tcgCardInner.innerHTML = '';
-    const card = buildTcgCard(pokemon, { flavorText: '', genus: '', moves: [] });
-    card.querySelector('.tcg-name-btn').addEventListener('click', e => {
-      e.stopPropagation();
-      speakPokemon(pokemon.id);
-    });
-    tcgCardInner.appendChild(card);
-  });
+    if (stillShowing()) renderModalCard(pokemon, { flavorText: '', genus: '', moves: [] });
+  }).finally(() => preloadNeighbors(index));   // current card first, then neighbours
 }
 
 function navigateModal(delta) {
